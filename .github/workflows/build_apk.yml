@@ -29,6 +29,25 @@ jobs:
       - name: Create Android project files
         run: flutter create . --platforms=android --org com.abuali.masaralmahra --project-name masar_almahra
 
+      - name: Configure Android SDK versions
+        run: |
+          python3 - <<'EOF'
+          from pathlib import Path
+          import re
+
+          for candidate in [Path("android/app/build.gradle"), Path("android/app/build.gradle.kts")]:
+              if not candidate.exists():
+                  continue
+              text = candidate.read_text(encoding="utf-8")
+              text = re.sub(r"compileSdk\s*=?\s*(flutter\.compileSdkVersion|\d+)", "compileSdk = 35", text)
+              text = re.sub(r"compileSdkVersion\s+(flutter\.compileSdkVersion|\d+)", "compileSdkVersion 35", text)
+              text = re.sub(r"minSdk\s*=?\s*(flutter\.minSdkVersion|\d+)", "minSdk = 21", text)
+              text = re.sub(r"minSdkVersion\s+(flutter\.minSdkVersion|\d+)", "minSdkVersion 21", text)
+              text = re.sub(r"targetSdk\s*=?\s*(flutter\.targetSdkVersion|\d+)", "targetSdk = 35", text)
+              text = re.sub(r"targetSdkVersion\s+(flutter\.targetSdkVersion|\d+)", "targetSdkVersion 35", text)
+              candidate.write_text(text, encoding="utf-8")
+          EOF
+
       - name: Install dependencies
         run: flutter pub get
 
