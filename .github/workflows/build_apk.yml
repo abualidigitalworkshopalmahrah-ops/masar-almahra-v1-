@@ -29,35 +29,27 @@ jobs:
       - name: Create Android project files
         run: flutter create . --platforms=android --org com.abuali.masaralmahra --project-name masar_almahra
 
-      - name: Configure Android SDK and Gradle properties
+      - name: Configure Gradle init script for plugins
         run: |
-          python3 - <<'EOF'
-          from pathlib import Path
-          import re
-
-          props = Path("android/gradle.properties")
-          props_text = props.read_text(encoding="utf-8") if props.exists() else ""
-          for line in [
-              "org.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g",
-              "android.useAndroidX=true",
-              "android.enableJetifier=true",
-          ]:
-              key = line.split("=")[0]
-              if key not in props_text:
-                  props_text += ("\n" if props_text and not props_text.endswith("\n") else "") + line + "\n"
-          props.write_text(props_text, encoding="utf-8")
-
-          for candidate in [Path("android/app/build.gradle"), Path("android/app/build.gradle.kts")]:
-              if not candidate.exists():
-                  continue
-              text = candidate.read_text(encoding="utf-8")
-              text = re.sub(r"compileSdk\s*=?\s*(flutter\.compileSdkVersion|\d+)", "compileSdk = 35", text)
-              text = re.sub(r"compileSdkVersion\s+(flutter\.compileSdkVersion|\d+)", "compileSdkVersion 35", text)
-              text = re.sub(r"minSdk\s*=?\s*(flutter\.minSdkVersion|\d+)", "minSdk = 21", text)
-              text = re.sub(r"minSdkVersion\s+(flutter\.minSdkVersion|\d+)", "minSdkVersion 21", text)
-              text = re.sub(r"targetSdk\s*=?\s*(flutter\.targetSdkVersion|\d+)", "targetSdk = 35", text)
-              text = re.sub(r"targetSdkVersion\s+(flutter\.targetSdkVersion|\d+)", "targetSdkVersion 35", text)
-              candidate.write_text(text, encoding="utf-8")
+          mkdir -p "$HOME/.gradle/init.d"
+          cat <<'EOF' > "$HOME/.gradle/init.d/flutter_sdk_fix.gradle"
+          gradle.beforeProject { project ->
+              if (project.name == "app_links" || project.path != ":") {
+                  project.ext.set("compileSdkVersion", 35)
+                  project.ext.set("targetSdkVersion", 35)
+                  project.ext.set("minSdkVersion", 21)
+              }
+          }
+          allprojects {
+              plugins.withId("com.android.library") {
+                  android {
+                      compileSdkVersion 35
+                      defaultConfig {
+                          minSdkVersion 21
+                      }
+                  }
+              }
+          }
           EOF
 
       - name: Install dependencies
