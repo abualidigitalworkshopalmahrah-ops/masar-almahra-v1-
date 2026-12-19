@@ -26,6 +26,29 @@ jobs:
           channel: stable
           cache: true
 
+      - name: Locate project root
+        run: |
+          set -euo pipefail
+          if [ -f "pubspec.yaml" ]; then
+            APP_DIR="."
+          elif [ -f "masar-almahra-v1-/pubspec.yaml" ]; then
+            APP_DIR="masar-almahra-v1-"
+          else
+            APP_DIR="$(dirname "$(find . -maxdepth 3 -name pubspec.yaml | head -n 1)")"
+          fi
+          echo "APP_DIR=$APP_DIR" >> "$GITHUB_ENV"
+          ls -la "$APP_DIR"
+
+      - name: Ensure Android project exists
+        run: |
+          set -euo pipefail
+          cd "${APP_DIR:-.}"
+          if [ ! -d "android" ] || [ ! -f "android/app/src/main/AndroidManifest.xml" ]; then
+            echo "Generating clean android platform files..."
+            flutter create --platforms=android --org com.abuali --project-name masaralmahra .
+          fi
+          ls -la android android/app android/app/src/main
+
       - name: Decode signing keystore & create key.properties
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -34,6 +57,7 @@ jobs:
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
         run: |
           set -euo pipefail
+          cd "${APP_DIR:-.}"
           if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
             echo "$ANDROID_KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > android/app/upload-keystore.jks
             cat <<EOF> android/key.properties
@@ -49,21 +73,21 @@ jobs:
           fi
 
       - name: Install dependencies
-        run: flutter pub get
-
-      - name: Inspect android structure
         run: |
-          ls -la android android/app android/app/src/main
-          test -f android/settings.gradle && echo "settings.gradle OK" || echo "MISSING settings.gradle"
-          test -f android/app/build.gradle && echo "app/build.gradle OK" || echo "MISSING app/build.gradle"
-          test -f android/app/src/main/AndroidManifest.xml && echo "Manifest OK" || echo "MISSING Manifest"
+          set -euo pipefail
+          cd "${APP_DIR:-.}"
+          flutter pub get
 
       - name: Build Release APK
-        run: flutter build apk --release
+        run: |
+          set -euo pipefail
+          cd "${APP_DIR:-.}"
+          flutter build apk --release
 
       - name: Cleanup signing secrets
         if: always()
         run: |
+          cd "${APP_DIR:-.}" 2>/dev/null || true
           rm -f android/app/upload-keystore.jks android/key.properties
           echo "Signing artifacts cleaned up."
 
@@ -71,4 +95,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: masar-almahra-release-apk
-          path: build/app/outputs/flutter-apk/app-release.apk
+          path: |
+            build/app/outputs/flutter-apk/app-release.apk
+            masar-almahra-v1-/build/app/outputs/flutter-apk/app-release.apk
