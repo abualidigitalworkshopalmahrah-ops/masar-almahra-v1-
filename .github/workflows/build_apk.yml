@@ -51,6 +51,13 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
+      - name: Inspect android structure
+        run: |
+          ls -la android android/app android/app/src/main
+          test -f android/settings.gradle && echo "settings.gradle OK" || echo "MISSING settings.gradle"
+          test -f android/app/build.gradle && echo "app/build.gradle OK" || echo "MISSING app/build.gradle"
+          test -f android/app/src/main/AndroidManifest.xml && echo "Manifest OK" || echo "MISSING Manifest"
+
       - name: Build Release APK
         run: flutter build apk --release
 
