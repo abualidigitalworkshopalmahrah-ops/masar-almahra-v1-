@@ -1,3 +1,19 @@
+buildscript {
+    ext.kotlin_version = '1.9.22'
+    ext.compileSdkVersion = 35
+    ext.minSdkVersion = 24
+    ext.targetSdkVersion = 35
+
+    repositories {
+        google()
+        mavenCentral()
+    }
+
+    dependencies {
+        classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:${ext.kotlin_version}"
+    }
+}
+
 allprojects {
     repositories {
         google()
@@ -6,9 +22,24 @@ allprojects {
 }
 
 rootProject.buildDir = "../build"
-subprojects {
+
+subprojects { project ->
     project.buildDir = "${rootProject.buildDir}/${project.name}"
+    project.afterEvaluate {
+        if (project.hasProperty("android")) {
+            def androidExt = project.extensions.findByName("android")
+            if (androidExt != null) {
+                try {
+                    if (androidExt.compileSdkVersion == null) {
+                        androidExt.compileSdkVersion = rootProject.ext.compileSdkVersion
+                    }
+                } catch (Exception ignored) {
+                }
+            }
+        }
+    }
 }
+
 subprojects {
     project.evaluationDependsOn(":app")
 }
