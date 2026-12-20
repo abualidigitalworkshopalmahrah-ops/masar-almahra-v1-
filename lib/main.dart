@@ -1,15 +1,5 @@
 import 'package:flutter/material.dart';
 
-const String kSupabaseUrl = String.fromEnvironment(
-  'SUPABASE_URL',
-  defaultValue: 'https://glfwfohpuylpihycliwt.supabase.co',
-);
-
-const String kSupabaseAnonKey = String.fromEnvironment(
-  'SUPABASE_ANON_KEY',
-  defaultValue: '',
-);
-
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   runApp(const MasarAlmahraApp());
@@ -20,25 +10,20 @@ class MasarAlmahraApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = ColorScheme.fromSeed(
-      seedColor: const Color(0xFF0F766E),
-      brightness: Brightness.light,
-    );
-
     return MaterialApp(
-      debugShowCheckedModeBanner: false,
       title: 'مسار المهرة',
+      debugShowCheckedModeBanner: false,
       theme: ThemeData(
-        colorScheme: colorScheme,
         useMaterial3: true,
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: const Color(0xFF00695C),
+          brightness: Brightness.light,
+        ),
         scaffoldBackgroundColor: const Color(0xFFF4F7F6),
-        cardTheme: CardTheme(
+        appBarTheme: const AppBarTheme(
+          backgroundColor: Color(0xFFFFFFFF),
+          foregroundColor: Color(0xFF0D2B26),
           elevation: 0,
-          color: Colors.white,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
-            side: BorderSide(color: Colors.grey.shade200),
-          ),
         ),
       ),
       builder: (context, child) {
@@ -47,57 +32,71 @@ class MasarAlmahraApp extends StatelessWidget {
           child: child ?? const SizedBox.shrink(),
         );
       },
-      home: const MasarShellScreen(),
+      home: const HomeShell(),
     );
   }
 }
 
-enum UserRole { passenger, driver }
-
-class SoumRequest {
-  SoumRequest({
-    required this.id,
-    required this.fromArea,
-    required this.toArea,
-    required this.currentBid,
-    required this.status,
-    required this.offersCount,
-  });
-
-  final String id;
-  final String fromArea;
-  final String toArea;
-  int currentBid;
-  String status;
-  int offersCount;
-}
-
-class CommunityReport {
-  CommunityReport({
-    required this.category,
-    required this.title,
-    required this.location,
-    required this.severity,
-  });
-
-  final String category;
-  final String title;
-  final String location;
-  final String severity;
-}
-
-class MasarShellScreen extends StatefulWidget {
-  const MasarShellScreen({super.key});
+class HomeShell extends StatefulWidget {
+  const HomeShell({super.key});
 
   @override
-  State<MasarShellScreen> createState() => _MasarShellScreenState();
+  State<HomeShell> createState() => _HomeShellState();
 }
 
-class _MasarShellScreenState extends State<MasarShellScreen> {
-  int _selectedIndex = 0;
-  UserRole _role = UserRole.passenger;
+class _HomeShellState extends State<HomeShell> {
+  static const String _supabaseUrl = String.fromEnvironment(
+    'SUPABASE_URL',
+    defaultValue: 'https://glfwfohpuylpihycliwt.supabase.co',
+  );
+  static const String _supabaseAnonKey = String.fromEnvironment(
+    'SUPABASE_ANON_KEY',
+    defaultValue: '',
+  );
 
-  final List<String> _intercityCities = const [
+  int _selectedTab = 0;
+  bool _isDriverMode = false;
+
+  // بيانات السوم والتاكسي (محلية حاليًا وجاهزة للربط مع Supabase)
+  final List> _soumRequests = [
+    {
+      'id': 'SM-101',
+      'from': 'الغيضة - السوق المركزي',
+      'to': 'ميناء نشطون',
+      'price': 4500,
+      'bids': 3,
+      'status': 'تم اعتماد السوم',
+      'pin': '4821',
+      'activeTrip': true,
+      'rated': false,
+    },
+    {
+      'id': 'SM-102',
+      'from': 'قشن',
+      'to': 'الغيضة - المستشفى',
+      'price': 7000,
+      'bids': 2,
+      'status': 'مفتوح للعروض',
+      'pin': '',
+      'activeTrip': false,
+      'rated': false,
+    },
+    {
+      'id': 'SM-105',
+      'from': 'الجحي',
+      'to': 'نقطة الوديان',
+      'price': 2000,
+      'bids': 2,
+      'status': 'مفتوح للعروض',
+      'pin': '',
+      'activeTrip': false,
+      'rated': false,
+    },
+  ];
+
+  // بيانات السفريات بين المدن
+  final List<String> _cities = const [
+    'المهرة',
     'المكلا',
     'عدن',
     'صنعاء',
@@ -106,219 +105,470 @@ class _MasarShellScreenState extends State<MasarShellScreen> {
     'لحج',
     'أبين',
   ];
-
   String _fromCity = 'المهرة';
-  String _toCity = 'المكلا';
-  int _seats = 1;
-  String _bookingMessage = '';
+  String _toCity = 'عدن';
+  int _seats = 2;
+  String? _bookingMessage;
 
-  final List<SoumRequest> _soumRequests = [
-    SoumRequest(
-      id: 'SM-101',
-      fromArea: 'الغيضة - السوق المركزي',
-      toArea: 'ميناء نشطون',
-      currentBid: 4500,
-      status: 'مفتوح للسوم',
-      offersCount: 3,
-    ),
-    SoumRequest(
-      id: 'SM-102',
-      fromArea: 'قشن',
-      toArea: 'الغيضة - المستشفى',
-      currentBid: 7000,
-      status: 'بانتظار التأكيد',
-      offersCount: 2,
-    ),
-  ];
-
-  final List<CommunityReport> _reports = [
-    CommunityReport(
-      category: 'طوارئ الطرق',
-      title: 'تجمع مياه سيول خفيف على المنعطف',
-      location: 'طريق الغيضة - حصوين',
-      severity: 'تنبيه',
-    ),
-    CommunityReport(
-      category: 'مفقودات',
-      title: 'حقيبة سفر صغيرة قرب محطة الانطلاق',
-      location: 'الغيضة',
-      severity: 'متابعة',
-    ),
-    CommunityReport(
-      category: 'خدمات',
-      title: 'مطعم ومخبز الساحل — متاح حتى منتصف الليل',
-      location: 'شارع المطار، الغيضة',
-      severity: 'نشط',
-    ),
-  ];
-
-  final _driverCodes = [
+  // بيانات البلاغات والمفقودات والخدمات
+  final List> _reports = [
     {
+      'title': 'تليفون ردمي',
+      'type': 'مفقودات',
+      'location': 'المهرة',
+      'status': 'نشط',
+      'deliveryNote': '',
+    },
+    {
+      'title': 'تجمع مياه سيول خفيف على المنعطف',
+      'type': 'طوارئ الطرق',
+      'location': 'طريق الغيضة - حصوين',
+      'status': 'تنبيه',
+      'deliveryNote': '',
+    },
+    {
+      'title': 'حقيبة سفر صغيرة قرب محطة الانطلاق',
+      'type': 'مفقودات',
+      'location': 'الغيضة',
+      'status': 'متابعة',
+      'deliveryNote': 'تم التسليم في نقطة الاستلام المعتمدة',
+    },
+    {
+      'title': 'مطعم ومخبز الساحل - متاح حتى منتصف الليل',
+      'type': 'خدمات',
+      'location': 'شارع المطار، الغيضة',
+      'status': 'نشط',
+      'deliveryNote': '',
+    },
+  ];
+
+  // بيانات السائقين وأكواد التفعيل
+  final List> _driverCodes = [
+    {
+      'ref': 'DRV-1001',
       'driver': 'سالم بن مبارك',
       'code': 'MHR-8492',
       'traffic': 'مطابق لبيانات المرور',
       'state': 'مفعل',
+      'daysLeft': 18,
     },
     {
+      'ref': 'DRV-1002',
       'driver': 'عوض سعيد',
       'code': 'MHR-3105',
       'traffic': 'بانتظار مراجعة الضمان',
-      'state': 'معلق',
+      'state': 'pending_alt_review',
+      'daysLeft': 3,
     },
   ];
 
-  void _openNewSoumDialog() {
-    final fromController = TextEditingController(text: 'الغيضة');
-    final toController = TextEditingController(text: 'سيحوت');
-    final bidController = TextEditingController(text: '5000');
+  // سجل التقييمات وتذاكر المراجعة الخاصة
+  final List> _ratingsAndTickets = [];
 
-    showDialog<void>(
+  // سجل تنبيهات SOS
+  final List<String> _sosLogs = [];
+
+  final List<String> _dhikrList = const [
+    'سبحان الذي سخّر لنا هذا وما كنا له مقرنين',
+    'بسم الله توكلت على الله ولا حول ولا قوة إلا بالله',
+    'اللهم إنا نسألك في سفرنا هذا البر والتقوى',
+  ];
+  int _dhikrIndex = 0;
+
+  void _showSnack(String message, {Color? color}) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: color ?? const Color(0xFF00695C),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
+  void _triggerSosAlert() {
+    final now = TimeOfDay.now().format(context);
+    setState(() {
+      _sosLogs.insert(
+        0,
+        'تنبيه SOS فوري ($now) - بث الموقع للإدارة وبوابة المرور',
+      );
+    });
+    showDialog(
       context: context,
-      builder: (context) {
-        return Directionality(
-          textDirection: TextDirection.rtl,
-          child: AlertDialog(
-            title: const Text('إضافة طلب سوم جديد'),
-            content: Column(
+      builder: (ctx) => AlertDialog(
+        title: const Row(
+          children: [
+            Icon(Icons.emergency, color: Colors.red),
+            SizedBox(width: 8),
+            Text('تم إرسال طوارئ SOS'),
+          ],
+        ),
+        content: const Text(
+          'تم تسجيل بث الموقع وإرسال تنبيه عاجل إلى الإدارة وبوابة المرور للتنسيق الميداني.',
+        ),
+        actions: [
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx),
+            style: FilledButton.styleFrom(backgroundColor: Colors.red),
+            child: const Text('حسناً'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _openNewSoumDialog() {
+    final fromController = TextEditingController();
+    final toController = TextEditingController();
+    final priceController = TextEditingController(text: '3000');
+
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('إضافة طلب سوم جديد'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: fromController,
+                decoration: const InputDecoration(labelText: 'نقطة الانطلاق'),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: toController,
+                decoration: const InputDecoration(labelText: 'الوجهة'),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: priceController,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(labelText: 'السوم المبدئي (ر.ي)'),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('إلغاء'),
+          ),
+          FilledButton(
+            onPressed: () {
+              final from = fromController.text.trim();
+              final to = toController.text.trim();
+              final price = int.tryParse(priceController.text.trim()) ?? 2500;
+              if (from.isEmpty || to.isEmpty) return;
+
+              setState(() {
+                final newId = 'SM-${106 + _soumRequests.length}';
+                _soumRequests.insert(0, {
+                  'id': newId,
+                  'from': from,
+                  'to': to,
+                  'price': price,
+                  'bids': 0,
+                  'status': 'مفتوح للعروض',
+                  'pin': '',
+                  'activeTrip': false,
+                  'rated': false,
+                });
+              });
+              Navigator.pop(ctx);
+              _showSnack('تم نشر طلب السوم الجديد بنجاح');
+            },
+            child: const Text('نشر الطلب'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _openRatingDialog(int index) {
+    final trip = _soumRequests[index];
+    int stars = 5;
+    final availableChips = [
+      'التزم بالسوم المتفق عليه',
+      'قيادة هادئة',
+      'نظافة المركبة',
+      'تأخر في الوصول',
+    ];
+    final selectedChips = <String>{'التزم بالسوم المتفق عليه'};
+    final noteController = TextEditingController();
+    bool isSafetyComplaint = false;
+
+    showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (context, setModalState) => AlertDialog(
+          title: Text('تقييم الرحلة ${trip['id']}'),
+          content: SingleChildScrollView(
+            child: Column(
               mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                TextField(
-                  controller: fromController,
-                  decoration: const InputDecoration(labelText: 'نقطة الانطلاق'),
+                const Text('الخطوة 1: التقييم العام'),
+                const SizedBox(height: 6),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: List.generate(5, (i) {
+                    final value = i + 1;
+                    return IconButton(
+                      onPressed: () => setModalState(() => stars = value),
+                      icon: Icon(
+                        value <= stars ? Icons.star : Icons.star_border,
+                        color: Colors.amber,
+                      ),
+                    );
+                  }),
                 ),
-                TextField(
-                  controller: toController,
-                  decoration: const InputDecoration(labelText: 'الوجهة'),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: availableChips.map((chip) {
+                    final isSelected = selectedChips.contains(chip);
+                    return FilterChip(
+                      label: Text(chip),
+                      selected: isSelected,
+                      onSelected: (val) {
+                        setModalState(() {
+                          if (val) {
+                            selectedChips.add(chip);
+                          } else {
+                            selectedChips.remove(chip);
+                          }
+                        });
+                      },
+                    );
+                  }).toList(),
                 ),
+                const Divider(height: 20),
+                const Text('الخطوة 2: ملاحظة أو بلاغ خاص'),
+                const SizedBox(height: 6),
                 TextField(
-                  controller: bidController,
-                  keyboardType: TextInputType.number,
+                  controller: noteController,
+                  maxLines: 2,
                   decoration: const InputDecoration(
-                    labelText: 'السوم المقترح (ر.ي)',
+                    hintText: 'اكتب ملاحظتك هنا...',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                CheckboxListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: isSafetyComplaint,
+                  onChanged: (val) =>
+                      setModalState(() => isSafetyComplaint = val ?? false),
+                  title: const Text(
+                    'تحويل كبلاغ سلامة / تذكرة مراجعة خاصة',
+                    style: TextStyle(fontSize: 13),
                   ),
                 ),
               ],
             ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context),
-                child: const Text('إلغاء'),
-              ),
-              FilledButton(
-                onPressed: () {
-                  final parsedBid = int.tryParse(bidController.text.trim()) ?? 4000;
-                  setState(() {
-                    _soumRequests.insert(
-                      0,
-                      SoumRequest(
-                        id: 'SM-${103 + _soumRequests.length}',
-                        fromArea: fromController.text.trim().isEmpty
-                            ? 'الغيضة'
-                            : fromController.text.trim(),
-                        toArea: toController.text.trim().isEmpty
-                            ? 'سيحوت'
-                            : toController.text.trim(),
-                        currentBid: parsedBid,
-                        status: 'مفتوح للسوم',
-                        offersCount: 1,
-                      ),
-                    );
-                  });
-                  Navigator.pop(context);
-                },
-                child: const Text('نشر السوم'),
-              ),
-            ],
           ),
-        );
-      },
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('إلغاء'),
+            ),
+            FilledButton(
+              onPressed: () {
+                setState(() {
+                  _soumRequests[index]['rated'] = true;
+                  _ratingsAndTickets.insert(0, {
+                    'tripId': trip['id'],
+                    'stars': stars,
+                    'chips': selectedChips.join('، '),
+                    'note': noteController.text.trim(),
+                    'isTicket': isSafetyComplaint || stars <= 2,
+                  });
+                });
+                Navigator.pop(ctx);
+                if (isSafetyComplaint || stars <= 2) {
+                  _showSnack(
+                    'تم استلام بلاغك رسميًا وتحويله إلى تذكرة مراجعة خاصة.',
+                    color: Colors.orange.shade800,
+                  );
+                } else {
+                  _showSnack('شكرًا لتقييمك! تم حفظه في سجل الثقة.');
+                }
+              },
+              child: const Text('إرسال'),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
   void _openNewReportDialog() {
-    String selectedCategory = 'طوارئ الطرق';
     final titleController = TextEditingController();
     final locationController = TextEditingController(text: 'المهرة');
+    String type = 'مفقودات';
 
-    showDialog<void>(
+    showDialog(
       context: context,
-      builder: (context) {
-        return StatefulBuilder(
-          builder: (context, setModalState) {
-            return Directionality(
-              textDirection: TextDirection.rtl,
-              child: AlertDialog(
-                title: const Text('إضافة بلاغ أو خدمة'),
-                content: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    DropdownButtonFormField<String>(
-                      value: selectedCategory,
-                      items: const [
-                        DropdownMenuItem(
-                          value: 'طوارئ الطرق',
-                          child: Text('طوارئ الطرق'),
-                        ),
-                        DropdownMenuItem(
-                          value: 'مفقودات',
-                          child: Text('مفقودات'),
-                        ),
-                        DropdownMenuItem(
-                          value: 'خدمات',
-                          child: Text('خدمات (مطاعم/بقالات)'),
-                        ),
-                      ],
-                      onChanged: (val) {
-                        if (val != null) {
-                          setModalState(() => selectedCategory = val);
-                        }
-                      },
-                      decoration: const InputDecoration(labelText: 'التصنيف'),
+      builder: (ctx) => StatefulBuilder(
+        builder: (context, setModalState) => AlertDialog(
+          title: const Text('إضافة بلاغ أو خدمة'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                DropdownButtonFormField<String>(
+                  value: type,
+                  decoration: const InputDecoration(labelText: 'التصنيف'),
+                  items: const [
+                    DropdownMenuItem(value: 'مفقودات', child: Text('مفقودات')),
+                    DropdownMenuItem(
+                      value: 'طوارئ الطرق',
+                      child: Text('طوارئ الطرق'),
                     ),
-                    TextField(
-                      controller: titleController,
-                      decoration: const InputDecoration(labelText: 'تفاصيل مختصرة'),
-                    ),
-                    TextField(
-                      controller: locationController,
-                      decoration: const InputDecoration(labelText: 'الموقع'),
-                    ),
+                    DropdownMenuItem(value: 'خدمات', child: Text('خدمات')),
                   ],
+                  onChanged: (val) =>
+                      setModalState(() => type = val ?? 'مفقودات'),
                 ),
-                actions: [
-                  TextButton(
-                    onPressed: () => Navigator.pop(context),
-                    child: const Text('إلغاء'),
-                  ),
-                  FilledButton(
-                    onPressed: () {
-                      setState(() {
-                        _reports.insert(
-                          0,
-                          CommunityReport(
-                            category: selectedCategory,
-                            title: titleController.text.trim().isEmpty
-                                ? 'بلاغ جديد من المستخدم'
-                                : titleController.text.trim(),
-                            location: locationController.text.trim().isEmpty
-                                ? 'المهرة'
-                                : locationController.text.trim(),
-                            severity: selectedCategory == 'طوارئ الطرق'
-                                ? 'تنبيه'
-                                : 'نشط',
-                          ),
-                        );
-                      });
-                      Navigator.pop(context);
-                    },
-                    child: const Text('إرسال'),
-                  ),
-                ],
+                const SizedBox(height: 8),
+                TextField(
+                  controller: titleController,
+                  decoration: const InputDecoration(labelText: 'العنوان / الوصف'),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: locationController,
+                  decoration: const InputDecoration(labelText: 'الموقع'),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('إلغاء'),
+            ),
+            FilledButton(
+              onPressed: () {
+                if (titleController.text.trim().isEmpty) return;
+                setState(() {
+                  _reports.insert(0, {
+                    'title': titleController.text.trim(),
+                    'type': type,
+                    'location': locationController.text.trim(),
+                    'status': type == 'طوارئ الطرق' ? 'تنبيه' : 'نشط',
+                    'deliveryNote': '',
+                  });
+                });
+                Navigator.pop(ctx);
+                _showSnack('تم تسجيل البلاغ وإشعار الأطراف المعنية');
+              },
+              child: const Text('إرسال البلاغ'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _openDeliveryNoteDialog(int index) {
+    final controller = TextEditingController(
+      text: (_reports[index]['deliveryNote'] as String?) ?? '',
+    );
+
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('إضافة ملاحظة تسليم'),
+        content: TextField(
+          controller: controller,
+          maxLines: 2,
+          decoration: const InputDecoration(
+            hintText: 'مثال: تم التسليم في نقطة الاستلام المعتمدة',
+            border: OutlineInputBorder(),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('إلغاء'),
+          ),
+          FilledButton(
+            onPressed: () {
+              setState(() {
+                _reports[index]['deliveryNote'] = controller.text.trim();
+                _reports[index]['status'] = 'تم التسليم';
+              });
+              Navigator.pop(ctx);
+              _showSnack('تم تحديث ملاحظة التسليم بنجاح');
+            },
+            child: const Text('حفظ'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _openNewDriverRequestDialog() {
+    final nameController = TextEditingController();
+    bool hasTrafficApproval = true;
+
+    showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (context, setModalState) => AlertDialog(
+          title: const Text('طلب انضمام سائق جديد'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: nameController,
+                decoration: const InputDecoration(labelText: 'اسم السائق الكامل'),
               ),
-            );
-          },
-        );
-      },
+              const SizedBox(height: 8),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                value: hasTrafficApproval,
+                onChanged: (val) =>
+                    setModalState(() => hasTrafficApproval = val),
+                title: const Text(
+                  'مطابقة مرورية جاهزة',
+                  style: TextStyle(fontSize: 13),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('إلغاء'),
+            ),
+            FilledButton(
+              onPressed: () {
+                if (nameController.text.trim().isEmpty) return;
+                final refId = 'DRV-${1003 + _driverCodes.length}';
+                setState(() {
+                  _driverCodes.insert(0, {
+                    'ref': refId,
+                    'driver': nameController.text.trim(),
+                    'code': 'MHR-${4000 + _driverCodes.length}',
+                    'traffic': hasTrafficApproval
+                        ? 'بانتظار مطابقة المرور'
+                        : 'بانتظار مراجعة الضمان البديل',
+                    'state': hasTrafficApproval
+                        ? 'pending_traffic'
+                        : 'pending_alt_review',
+                    'daysLeft': 30,
+                  });
+                });
+                Navigator.pop(ctx);
+                _showSnack('تم إنشاء الطلب برقم مرجعي $refId');
+              },
+              child: const Text('تقديم الطلب'),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -326,68 +576,68 @@ class _MasarShellScreenState extends State<MasarShellScreen> {
   Widget build(BuildContext context) {
     final pages = [
       _buildSoumTab(),
-      _buildIntercityTab(),
-      _buildCommunityTab(),
-      _buildAccountAdminTab(),
+      _buildTravelTab(),
+      _buildServicesTab(),
+      _buildAdminTab(),
     ];
 
     return Scaffold(
       appBar: AppBar(
-        title: Column(
+        title: const Column(
           crossAxisAlignment: CrossAxisAlignment.start,
-          children: const [
+          children: [
             Text(
               'مسار المهرة',
               style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
             ),
             Text(
               'طريقك آمن وسومك أوضح',
-              style: TextStyle(fontSize: 12),
+              style: TextStyle(fontSize: 11, color: Colors.black54),
             ),
           ],
         ),
         actions: [
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8),
-            child: SegmentedButton<UserRole>(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            child: SegmentedButton<bool>(
               segments: const [
-                ButtonSegment(value: UserRole.passenger, label: Text('راكب')),
-                ButtonSegment(value: UserRole.driver, label: Text('سائق')),
+                ButtonSegment<bool>(value: false, label: Text('راكب')),
+                ButtonSegment<bool>(value: true, label: Text('سائق')),
               ],
-              selected: {_role},
+              selected: {_isDriverMode},
               onSelectionChanged: (selection) {
-                setState(() => _role = selection.first);
+                setState(() => _isDriverMode = selection.first);
               },
             ),
           ),
         ],
       ),
-      body: pages[_selectedIndex],
-      floatingActionButton: _selectedIndex == 0
+      body: pages[_selectedTab],
+      floatingActionButton: _selectedTab == 0 && !_isDriverMode
           ? FloatingActionButton.extended(
               onPressed: _openNewSoumDialog,
               icon: const Icon(Icons.add),
               label: const Text('سوم جديد'),
             )
-          : _selectedIndex == 2
+          : _selectedTab == 2
               ? FloatingActionButton.extended(
                   onPressed: _openNewReportDialog,
-                  icon: const Icon(Icons.campaign_outlined),
+                  icon: const Icon(Icons.campaign),
                   label: const Text('بلاغ جديد'),
                 )
               : null,
       bottomNavigationBar: NavigationBar(
-        selectedIndex: _selectedIndex,
-        onDestinationSelected: (idx) => setState(() => _selectedIndex = idx),
+        selectedIndex: _selectedTab,
+        onDestinationSelected: (i) => setState(() => _selectedTab = i),
         destinations: const [
           NavigationDestination(
-            icon: Icon(Icons.local_taxi_outlined),
-            selectedIcon: Icon(Icons.local_taxi),
+            icon: Icon(Icons.directions_car_outlined),
+            selectedIcon: Icon(Icons.directions_car),
             label: 'السوم',
           ),
           NavigationDestination(
-            icon: Icon(Icons.directions_bus_outlined),
-            selectedIcon: Icon(Icons.directions_bus),
+            icon: Icon(Icons.departure_board_outlined),
+            selectedIcon: Icon(Icons.departure_board),
             label: 'السفريات',
           ),
           NavigationDestination(
@@ -409,16 +659,80 @@ class _MasarShellScreenState extends State<MasarShellScreen> {
     return ListView(
       padding: const EdgeInsets.all(14),
       children: [
-        _StatusBanner(
-          title: _role == UserRole.passenger
-              ? 'وضع الراكب نشط — اطرح سومتك واختر العرض الأنسب'
-              : 'وضع السائق نشط — قدّم عرضك على الطلبات المتاحة',
-          subtitle: 'التتبع المباشر والربط اللحظي بقاعدة البيانات جاهز للربط التالي',
+        Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: const Color(0xFF99EFE2),
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      _isDriverMode
+                          ? 'وضع السائق نشط — قدّم عرضك أو تابع الرحلة'
+                          : 'وضع الراكب نشط — اطرح سومتك واختر العرض الأنسب',
+                      style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        color: Color(0xFF063B34),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'الذكر الآن: ${_dhikrList[_dhikrIndex]}',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: Color(0xFF063B34),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              IconButton(
+                onPressed: () => setState(
+                  () => _dhikrIndex = (_dhikrIndex + 1) % _dhikrList.length,
+                ),
+                tooltip: 'تحديث الذكر',
+                icon: const Icon(Icons.volume_up, color: Color(0xFF063B34)),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            Expanded(
+              child: FilledButton.icon(
+                onPressed: _triggerSosAlert,
+                style: FilledButton.styleFrom(backgroundColor: Colors.red),
+                icon: const Icon(Icons.emergency),
+                label: const Text('طوارئ SOS'),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: () => _showSnack(
+                  'تنبيه سرعة: تم رصد تجاوز الحد المسموح مؤقتًا في الرحلة.',
+                  color: Colors.orange.shade800,
+                ),
+                icon: const Icon(Icons.speed),
+                label: const Text('فحص السرعة'),
+              ),
+            ),
+          ],
         ),
         const SizedBox(height: 12),
-        ..._soumRequests.map((req) {
+        ...List.generate(_soumRequests.length, (i) {
+          final item = _soumRequests[i];
+          final hasPin = (item['pin'] as String).isNotEmpty;
+          final rated = item['rated'] as bool;
+
           return Card(
-            margin: const EdgeInsets.only(bottom: 10),
+            margin: const EdgeInsets.only(bottom: 12),
             child: Padding(
               padding: const EdgeInsets.all(14),
               child: Column(
@@ -428,51 +742,71 @@ class _MasarShellScreenState extends State<MasarShellScreen> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        '${req.id} • ${req.status}',
+                        '${item['id']} • ${item['status']}',
                         style: const TextStyle(fontWeight: FontWeight.bold),
                       ),
                       Text(
-                        '${req.currentBid} ر.ي',
-                        style: TextStyle(
-                          color: Theme.of(context).colorScheme.primary,
+                        '${item['price']} ر.ي',
+                        style: const TextStyle(
                           fontWeight: FontWeight.bold,
+                          color: Color(0xFF00695C),
                           fontSize: 16,
                         ),
                       ),
                     ],
                   ),
                   const SizedBox(height: 6),
-                  Text('من: ${req.fromArea}'),
-                  Text('إلى: ${req.toArea}'),
-                  const SizedBox(height: 8),
+                  Text('من: ${item['from']}'),
+                  Text('إلى: ${item['to']}'),
+                  if (hasPin)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Text(
+                        'PIN الرحلة المعتمد: ${item['pin']}',
+                        style: const TextStyle(
+                          color: Color(0xFF00695C),
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  const SizedBox(height: 10),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text('العروض: ${req.offersCount}'),
-                      Row(
+                      Text('العروض: ${item['bids']}'),
+                      Wrap(
+                        spacing: 8,
                         children: [
                           OutlinedButton(
                             onPressed: () {
                               setState(() {
-                                req.currentBid += 500;
-                                req.offersCount += 1;
+                                item['price'] = (item['price'] as int) + 500;
+                                item['bids'] = (item['bids'] as int) + 1;
                               });
                             },
                             child: const Text('+500 سوم'),
                           ),
-                          const SizedBox(width: 8),
-                          FilledButton(
-                            onPressed: () {
-                              setState(() {
-                                req.status = _role == UserRole.driver
-                                    ? 'تم إرسال عرض السائق'
-                                    : 'تم اعتماد السوم';
-                              });
-                            },
-                            child: Text(
-                              _role == UserRole.driver ? 'تقديم عرض' : 'اعتماد',
-                            ),
-                          ),
+                          if (!hasPin)
+                            FilledButton(
+                              onPressed: () {
+                                setState(() {
+                                  item['status'] = 'تم اعتماد السوم';
+                                  item['pin'] = '${4100 + i * 73}';
+                                  item['activeTrip'] = true;
+                                });
+                                _showSnack(
+                                  'تم اعتماد السوم وتثبيت PIN الرحلة تلقائيًا',
+                                );
+                              },
+                              child: const Text('اعتماد'),
+                            )
+                          else if (!rated)
+                            FilledButton.tonal(
+                              onPressed: () => _openRatingDialog(i),
+                              child: const Text('تقييم الرحلة'),
+                            )
+                          else
+                            const Chip(label: Text('تم التقييم')),
                         ],
                       ),
                     ],
@@ -486,62 +820,61 @@ class _MasarShellScreenState extends State<MasarShellScreen> {
     );
   }
 
-  Widget _buildIntercityTab() {
+  Widget _buildTravelTab() {
     return ListView(
       padding: const EdgeInsets.all(14),
       children: [
         Card(
           child: Padding(
-            padding: const EdgeInsets.all(14),
+            padding: const EdgeInsets.all(16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text(
                   'حجز السفريات بين المدن',
-                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(height: 12),
                 DropdownButtonFormField<String>(
                   value: _fromCity,
                   decoration: const InputDecoration(labelText: 'مدينة الانطلاق'),
-                  items: ['المهرة', ..._intercityCities]
+                  items: _cities
                       .map((c) => DropdownMenuItem(value: c, child: Text(c)))
                       .toList(),
-                  onChanged: (val) {
-                    if (val != null) setState(() => _fromCity = val);
-                  },
+                  onChanged: (v) => setState(() => _fromCity = v ?? _fromCity),
                 ),
                 const SizedBox(height: 10),
                 DropdownButtonFormField<String>(
                   value: _toCity,
                   decoration: const InputDecoration(labelText: 'مدينة الوصول'),
-                  items: _intercityCities
+                  items: _cities
                       .map((c) => DropdownMenuItem(value: c, child: Text(c)))
                       .toList(),
-                  onChanged: (val) {
-                    if (val != null) setState(() => _toCity = val);
-                  },
+                  onChanged: (v) => setState(() => _toCity = v ?? _toCity),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 14),
                 Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     const Text('عدد المقاعد:'),
-                    IconButton(
-                      onPressed: () {
-                        if (_seats > 1) setState(() => _seats--);
-                      },
-                      icon: const Icon(Icons.remove_circle_outline),
-                    ),
-                    Text('$_seats'),
-                    IconButton(
-                      onPressed: () {
-                        if (_seats < 8) setState(() => _seats++);
-                      },
-                      icon: const Icon(Icons.add_circle_outline),
+                    Row(
+                      children: [
+                        IconButton(
+                          onPressed: _seats > 1
+                              ? () => setState(() => _seats--)
+                              : null,
+                          icon: const Icon(Icons.remove_circle_outline),
+                        ),
+                        Text('$_seats', style: const TextStyle(fontSize: 16)),
+                        IconButton(
+                          onPressed: () => setState(() => _seats++),
+                          icon: const Icon(Icons.add_circle_outline),
+                        ),
+                      ],
                     ),
                   ],
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 10),
                 SizedBox(
                   width: double.infinity,
                   child: FilledButton(
@@ -554,12 +887,12 @@ class _MasarShellScreenState extends State<MasarShellScreen> {
                     child: const Text('تأكيد طلب الحجز'),
                   ),
                 ),
-                if (_bookingMessage.isNotEmpty) ...[
+                if (_bookingMessage != null) ...[
                   const SizedBox(height: 10),
                   Text(
-                    _bookingMessage,
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.primary,
+                    _bookingMessage!,
+                    style: const TextStyle(
+                      color: Color(0xFF00695C),
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -572,27 +905,73 @@ class _MasarShellScreenState extends State<MasarShellScreen> {
     );
   }
 
-  Widget _buildCommunityTab() {
-    return ListView(
+  Widget _buildServicesTab() {
+    return ListView.builder(
       padding: const EdgeInsets.all(14),
-      children: _reports.map((report) {
+      itemCount: _reports.length,
+      itemBuilder: (context, i) {
+        final item = _reports[i];
+        final isLost = item['type'] == 'مفقودات';
+        final note = (item['deliveryNote'] as String?) ?? '';
+
         return Card(
           margin: const EdgeInsets.only(bottom: 10),
-          child: ListTile(
-            title: Text(
-              report.title,
-              style: const TextStyle(fontWeight: FontWeight.bold),
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            item['title'] as String,
+                            style: const TextStyle(fontWeight: FontWeight.bold),
+                          ),
+                          const SizedBox(height: 4),
+                          Text('${item['type']} • ${item['location']}'),
+                        ],
+                      ),
+                    ),
+                    Chip(label: Text(item['status'] as String)),
+                  ],
+                ),
+                if (note.isNotEmpty) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    'ملاحظة التسليم: $note',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: Color(0xFF00695C),
+                    ),
+                  ),
+                ],
+                if (isLost) ...[
+                  const SizedBox(height: 6),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton.icon(
+                      onPressed: () => _openDeliveryNoteDialog(i),
+                      icon: const Icon(Icons.note_add_outlined, size: 18),
+                      label: const Text('إضافة ملاحظة تسليم'),
+                    ),
+                  ),
+                ],
+              ],
             ),
-            subtitle: Text('${report.category} • ${report.location}'),
-            trailing: Chip(label: Text(report.severity)),
           ),
         );
-      }).toList(),
+      },
     );
   }
 
-  Widget _buildAccountAdminTab() {
-    final hasAnonKey = kSupabaseAnonKey.isNotEmpty;
+  Widget _buildAdminTab() {
+    final keyConfigured = _supabaseAnonKey.isNotEmpty ? 'Yes' : 'No';
+    final ticketsCount =
+        _ratingsAndTickets.where((e) => e['isTicket'] == true).length;
 
     return ListView(
       padding: const EdgeInsets.all(14),
@@ -605,12 +984,18 @@ class _MasarShellScreenState extends State<MasarShellScreen> {
               children: [
                 const Text(
                   'حالة الربط والبيئة',
-                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
                 ),
                 const SizedBox(height: 8),
-                Text('Supabase URL: $kSupabaseUrl'),
-                Text('Anon Key configured: ${hasAnonKey ? 'Yes' : 'No'}'),
-                const Text('تسجيل الدخول: بدون بريد إلكتروني (رقم الجوال/الهوية)'),
+                Text('Supabase URL: $_supabaseUrl'),
+                Text('Anon Key configured: $keyConfigured'),
+                const Text(
+                  'تسجيل الدخول: بدون بريد إلكتروني (رقم الجوال/الهوية)',
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'تذاكر المراجعة الخاصة: $ticketsCount | تنبيهات SOS: ${_sosLogs.length}',
+                ),
               ],
             ),
           ),
@@ -622,24 +1007,41 @@ class _MasarShellScreenState extends State<MasarShellScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'بوابة أكواد التفعيل والتحقق المروري',
-                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text(
+                      'بوابة أكواد التفعيل والتحقق المروري',
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 14,
+                      ),
+                    ),
+                    TextButton.icon(
+                      onPressed: _openNewDriverRequestDialog,
+                      icon: const Icon(Icons.person_add, size: 18),
+                      label: const Text('طلب جديد'),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 8),
-                ..._driverCodes.map((item) {
+                ...List.generate(_driverCodes.length, (i) {
+                  final d = _driverCodes[i];
+                  final isActive = d['state'] == 'مفعل';
                   return ListTile(
                     contentPadding: EdgeInsets.zero,
-                    title: Text('${item['driver']} (${item['code']})'),
-                    subtitle: Text('${item['traffic']}'),
+                    title: Text('${d['driver']} (${d['code']})'),
+                    subtitle: Text(
+                      '${d['ref']} • ${d['traffic']} • متبقي ${d['daysLeft']} يوم',
+                    ),
                     trailing: TextButton(
                       onPressed: () {
                         setState(() {
-                          item['state'] =
-                              item['state'] == 'مفعل' ? 'معلق' : 'مفعل';
+                          d['state'] =
+                              isActive ? 'pending_traffic' : 'مفعل';
                         });
                       },
-                      child: Text(item['state'] ?? ''),
+                      child: Text(isActive ? 'مفعل' : 'تفعيل RPC'),
                     ),
                   );
                 }),
@@ -647,43 +1049,47 @@ class _MasarShellScreenState extends State<MasarShellScreen> {
             ),
           ),
         ),
+        if (_sosLogs.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          Card(
+            color: Colors.red.shade50,
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'سجل طوارئ SOS العاجل',
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      color: Colors.red,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  ..._sosLogs.map((log) => Text('• $log')),
+                ],
+              ),
+            ),
+          ),
+        ],
         const SizedBox(height: 10),
         const Card(
-          child: ListTile(
-            title: Text('ورشة أبوعلي الرقمية — المهرة'),
-            subtitle: Text('الدعم الفني: 771266717'),
+          child: Padding(
+            padding: EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'ورشة أبوعلي الرقمية — المهرة',
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
+                SizedBox(height: 4),
+                Text('الدعم الفني: 771266717'),
+              ],
+            ),
           ),
         ),
       ],
-    );
-  }
-}
-
-class _StatusBanner extends StatelessWidget {
-  const _StatusBanner({required this.title, required this.subtitle});
-
-  final String title;
-  final String subtitle;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.primaryContainer,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            title,
-            style: const TextStyle(fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 4),
-          Text(subtitle, style: const TextStyle(fontSize: 12)),
-        ],
-      ),
     );
   }
 }
