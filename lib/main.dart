@@ -55,10 +55,11 @@ class _HomeShellState extends State<HomeShell> {
   );
 
   int _selectedTab = 0;
+  int _lastCheckpointTab = 0;
   bool _isDriverMode = false;
+  bool _lastCheckpointDriverMode = false;
 
-  // بيانات السوم والتاكسي (محلية حاليًا وجاهزة للربط مع Supabase)
-  final List> _soumRequests = [
+  final _soumRequests = >[
     {
       'id': 'SM-101',
       'from': 'الغيضة - السوق المركزي',
@@ -94,7 +95,6 @@ class _HomeShellState extends State<HomeShell> {
     },
   ];
 
-  // بيانات السفريات بين المدن
   final List<String> _cities = const [
     'المهرة',
     'المكلا',
@@ -110,8 +110,7 @@ class _HomeShellState extends State<HomeShell> {
   int _seats = 2;
   String? _bookingMessage;
 
-  // بيانات البلاغات والمفقودات والخدمات
-  final List> _reports = [
+  final _reports = >[
     {
       'title': 'تليفون ردمي',
       'type': 'مفقودات',
@@ -142,8 +141,7 @@ class _HomeShellState extends State<HomeShell> {
     },
   ];
 
-  // بيانات السائقين وأكواد التفعيل
-  final List> _driverCodes = [
+  final _driverCodes = >[
     {
       'ref': 'DRV-1001',
       'driver': 'سالم بن مبارك',
@@ -162,10 +160,7 @@ class _HomeShellState extends State<HomeShell> {
     },
   ];
 
-  // سجل التقييمات وتذاكر المراجعة الخاصة
-  final List> _ratingsAndTickets = [];
-
-  // سجل تنبيهات SOS
+  final _ratingsAndTickets = >[];
   final List<String> _sosLogs = [];
 
   final List<String> _dhikrList = const [
@@ -174,6 +169,19 @@ class _HomeShellState extends State<HomeShell> {
     'اللهم إنا نسألك في سفرنا هذا البر والتقوى',
   ];
   int _dhikrIndex = 0;
+
+  void _saveCheckpoint() {
+    _lastCheckpointTab = _selectedTab;
+    _lastCheckpointDriverMode = _isDriverMode;
+  }
+
+  void _resumeCheckpoint() {
+    setState(() {
+      _selectedTab = _lastCheckpointTab;
+      _isDriverMode = _lastCheckpointDriverMode;
+    });
+    _showSnack('تمت المتابعة من آخر نقطة توقف');
+  }
 
   void _showSnack(String message, {Color? color}) {
     ScaffoldMessenger.of(context).showSnackBar(
@@ -192,6 +200,7 @@ class _HomeShellState extends State<HomeShell> {
         0,
         'تنبيه SOS فوري ($now) - بث الموقع للإدارة وبوابة المرور',
       );
+      _saveCheckpoint();
     });
     showDialog(
       context: context,
@@ -273,6 +282,7 @@ class _HomeShellState extends State<HomeShell> {
                   'activeTrip': false,
                   'rated': false,
                 });
+                _saveCheckpoint();
               });
               Navigator.pop(ctx);
               _showSnack('تم نشر طلب السوم الجديد بنجاح');
@@ -383,6 +393,7 @@ class _HomeShellState extends State<HomeShell> {
                     'note': noteController.text.trim(),
                     'isTicket': isSafetyComplaint || stars <= 2,
                   });
+                  _saveCheckpoint();
                 });
                 Navigator.pop(ctx);
                 if (isSafetyComplaint || stars <= 2) {
@@ -459,6 +470,7 @@ class _HomeShellState extends State<HomeShell> {
                     'status': type == 'طوارئ الطرق' ? 'تنبيه' : 'نشط',
                     'deliveryNote': '',
                   });
+                  _saveCheckpoint();
                 });
                 Navigator.pop(ctx);
                 _showSnack('تم تسجيل البلاغ وإشعار الأطراف المعنية');
@@ -498,6 +510,7 @@ class _HomeShellState extends State<HomeShell> {
               setState(() {
                 _reports[index]['deliveryNote'] = controller.text.trim();
                 _reports[index]['status'] = 'تم التسليم';
+                _saveCheckpoint();
               });
               Navigator.pop(ctx);
               _showSnack('تم تحديث ملاحظة التسليم بنجاح');
@@ -560,6 +573,7 @@ class _HomeShellState extends State<HomeShell> {
                         : 'pending_alt_review',
                     'daysLeft': 30,
                   });
+                  _saveCheckpoint();
                 });
                 Navigator.pop(ctx);
                 _showSnack('تم إنشاء الطلب برقم مرجعي $refId');
@@ -606,7 +620,10 @@ class _HomeShellState extends State<HomeShell> {
               ],
               selected: {_isDriverMode},
               onSelectionChanged: (selection) {
-                setState(() => _isDriverMode = selection.first);
+                setState(() {
+                  _isDriverMode = selection.first;
+                  _saveCheckpoint();
+                });
               },
             ),
           ),
@@ -628,7 +645,12 @@ class _HomeShellState extends State<HomeShell> {
               : null,
       bottomNavigationBar: NavigationBar(
         selectedIndex: _selectedTab,
-        onDestinationSelected: (i) => setState(() => _selectedTab = i),
+        onDestinationSelected: (i) {
+          setState(() {
+            _selectedTab = i;
+            _saveCheckpoint();
+          });
+        },
         destinations: const [
           NavigationDestination(
             icon: Icon(Icons.directions_car_outlined),
@@ -659,6 +681,16 @@ class _HomeShellState extends State<HomeShell> {
     return ListView(
       padding: const EdgeInsets.all(14),
       children: [
+        if (_lastCheckpointTab != _selectedTab ||
+            _lastCheckpointDriverMode != _isDriverMode)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: OutlinedButton.icon(
+              onPressed: _resumeCheckpoint,
+              icon: const Icon(Icons.history),
+              label: const Text('متابعة من حيث توقفت'),
+            ),
+          ),
         Container(
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
@@ -782,6 +814,7 @@ class _HomeShellState extends State<HomeShell> {
                               setState(() {
                                 item['price'] = (item['price'] as int) + 500;
                                 item['bids'] = (item['bids'] as int) + 1;
+                                _saveCheckpoint();
                               });
                             },
                             child: const Text('+500 سوم'),
@@ -793,6 +826,7 @@ class _HomeShellState extends State<HomeShell> {
                                   item['status'] = 'تم اعتماد السوم';
                                   item['pin'] = '${4100 + i * 73}';
                                   item['activeTrip'] = true;
+                                  _saveCheckpoint();
                                 });
                                 _showSnack(
                                   'تم اعتماد السوم وتثبيت PIN الرحلة تلقائيًا',
@@ -882,6 +916,7 @@ class _HomeShellState extends State<HomeShell> {
                       setState(() {
                         _bookingMessage =
                             'تم تسجيل طلب حجز ($_seats مقعد) من $_fromCity إلى $_toCity.';
+                        _saveCheckpoint();
                       });
                     },
                     child: const Text('تأكيد طلب الحجز'),
@@ -1039,6 +1074,7 @@ class _HomeShellState extends State<HomeShell> {
                         setState(() {
                           d['state'] =
                               isActive ? 'pending_traffic' : 'مفعل';
+                          _saveCheckpoint();
                         });
                       },
                       child: Text(isActive ? 'مفعل' : 'تفعيل RPC'),
