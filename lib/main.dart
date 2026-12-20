@@ -152,7 +152,7 @@ class _MasarShellScreenState extends State<MasarShellScreen> {
     ),
   ];
 
-  final List> _driverCodes = [
+  final _driverCodes = [
     {
       'driver': 'سالم بن مبارك',
       'code': 'MHR-8492',
