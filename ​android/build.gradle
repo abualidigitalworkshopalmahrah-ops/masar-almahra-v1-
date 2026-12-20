@@ -23,24 +23,28 @@ allprojects {
 
 rootProject.buildDir = "../build"
 
-subprojects { project ->
-    project.buildDir = "${rootProject.buildDir}/${project.name}"
-    project.afterEvaluate {
-        if (project.hasProperty("android")) {
+gradle.beforeProject { project ->
+    if (project.path != ":app") {
+        project.afterEvaluate {
             def androidExt = project.extensions.findByName("android")
             if (androidExt != null) {
                 try {
-                    if (androidExt.compileSdkVersion == null) {
-                        androidExt.compileSdkVersion = rootProject.ext.compileSdkVersion
+                    if (androidExt.hasProperty("compileSdk") && androidExt.compileSdk == null) {
+                        androidExt.compileSdk = 35
                     }
-                } catch (Exception ignored) {
-                }
+                } catch (Exception ignored) {}
+                try {
+                    if (androidExt.hasProperty("compileSdkVersion") && androidExt.compileSdkVersion == null) {
+                        androidExt.compileSdkVersion = 35
+                    }
+                } catch (Exception ignored) {}
             }
         }
     }
 }
 
-subprojects {
+subprojects { project ->
+    project.buildDir = "${rootProject.buildDir}/${project.name}"
     project.evaluationDependsOn(":app")
 }
 
