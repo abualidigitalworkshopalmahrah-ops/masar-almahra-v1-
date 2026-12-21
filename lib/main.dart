@@ -216,7 +216,7 @@ class _SplashScreenState extends State<SplashScreen> {
 }
 
 class RpcResult {
-  RpcResult({
+  const RpcResult({
     required this.ok,
     required this.message,
     this.durationDays,
@@ -230,7 +230,7 @@ class RpcResult {
 }
 
 class SupabaseBridge {
-  SupabaseBridge({required this.url, required this.anonKey});
+  const SupabaseBridge({required this.url, required this.anonKey});
 
   final String url;
   final String anonKey;
@@ -306,7 +306,7 @@ class SupabaseBridge {
     String? driverId,
   }) async {
     if (!isConfigured) {
-      return RpcResult(
+      return const RpcResult(
         ok: false,
         message: 'مفتاح SUPABASE_ANON_KEY غير ممرر في البناء.',
       );
@@ -340,7 +340,7 @@ class SupabaseBridge {
           expiresAt: map['expires_at']?.toString(),
         );
       }
-      return RpcResult(ok: false, message: 'رد غير متوقع من الخادم.');
+      return const RpcResult(ok: false, message: 'رد غير متوقع من الخادم.');
     } catch (e) {
       return RpcResult(ok: false, message: 'تعذر إتمام التفعيل: $e');
     } finally {
@@ -417,13 +417,13 @@ class _HomeShellState extends State<HomeShell> {
     defaultValue: '',
   );
 
-  late final SupabaseBridge _bridge = SupabaseBridge(
+  late final SupabaseBridge _bridge = const SupabaseBridge(
     url: _supabaseUrl,
     anonKey: _supabaseAnonKey,
   );
 
   int _selectedTab = 0;
-  bool _isDriverMode = true;
+  final bool _isDriverMode = true;
   bool _driverOnline = false;
   bool _isSyncingDrivers = false;
   bool _isActivating = false;
