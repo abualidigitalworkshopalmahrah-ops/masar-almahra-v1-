@@ -160,7 +160,7 @@ class _HomeShellState extends State<HomeShell> {
     },
   ];
 
-  final _ratingsAndTickets = >[];
+  final List> _ratingsAndTickets = [];
   final List<String> _sosLogs = [];
 
   final List<String> _dhikrList = const [
