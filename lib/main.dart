@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 
 void main() {
@@ -8,22 +9,38 @@ void main() {
 class MasarAlmahraApp extends StatelessWidget {
   const MasarAlmahraApp({super.key});
 
+  static const Color bgDark = Color(0xFF091714);
+  static const Color cardDark = Color(0xFF102420);
+  static const Color emerald = Color(0xFF0FA37F);
+  static const Color gold = Color(0xFFE5C17A);
+
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'مسار المهرة',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
+      themeMode: ThemeMode.dark,
+      darkTheme: ThemeData(
         useMaterial3: true,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFF00695C),
-          brightness: Brightness.light,
+        brightness: Brightness.dark,
+        scaffoldBackgroundColor: bgDark,
+        colorScheme: const ColorScheme.dark(
+          primary: emerald,
+          secondary: gold,
+          surface: cardDark,
+          error: Color(0xFFE53935),
         ),
-        scaffoldBackgroundColor: const Color(0xFFF4F7F6),
         appBarTheme: const AppBarTheme(
-          backgroundColor: Color(0xFFFFFFFF),
-          foregroundColor: Color(0xFF0D2B26),
+          backgroundColor: bgDark,
+          foregroundColor: Colors.white,
           elevation: 0,
+        ),
+        cardTheme: CardThemeData(
+          color: cardDark,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+            side: const BorderSide(color: Color(0xFF1E3E37)),
+          ),
         ),
       ),
       builder: (context, child) {
@@ -32,7 +49,120 @@ class MasarAlmahraApp extends StatelessWidget {
           child: child ?? const SizedBox.shrink(),
         );
       },
-      home: const HomeShell(),
+      home: const SplashScreen(),
+    );
+  }
+}
+
+class SplashScreen extends StatefulWidget {
+  const SplashScreen({super.key});
+
+  @override
+  State<SplashScreen> createState() => _SplashScreenState();
+}
+
+class _SplashScreenState extends State<SplashScreen> {
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer(const Duration(seconds: 2), () {
+      if (!mounted) return;
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(builder: (_) => const HomeShell()),
+      );
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: MasarAlmahraApp.bgDark,
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const SizedBox(height: 16),
+              Column(
+                children: [
+                  Container(
+                    width: 112,
+                    height: 112,
+                    decoration: BoxDecoration(
+                      color: MasarAlmahraApp.cardDark,
+                      borderRadius: BorderRadius.circular(28),
+                      border: Border.all(color: MasarAlmahraApp.gold, width: 1.5),
+                    ),
+                    child: const Icon(
+                      Icons.alt_route,
+                      size: 56,
+                      color: MasarAlmahraApp.emerald,
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  const Text(
+                    'مسار المهرة',
+                    style: TextStyle(
+                      fontSize: 30,
+                      fontWeight: FontWeight.bold,
+                      color: MasarAlmahraApp.gold,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  const Text(
+                    'Masar Al Mahra',
+                    style: TextStyle(fontSize: 15, color: Colors.white70),
+                  ),
+                  const SizedBox(height: 14),
+                  const Text(
+                    'طريقك آمن وسومك أوضح',
+                    style: TextStyle(fontSize: 16, color: Colors.white),
+                  ),
+                ],
+              ),
+              Column(
+                children: [
+                  const SizedBox(
+                    width: 28,
+                    height: 28,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2.5,
+                      color: MasarAlmahraApp.gold,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  const Text(
+                    'جاري التحميل بأمان...',
+                    style: TextStyle(color: Colors.white70, fontSize: 13),
+                  ),
+                  const SizedBox(height: 4),
+                  const Text(
+                    'شراكة وتنسيق مع الإدارة والمرور',
+                    style: TextStyle(color: Colors.white54, fontSize: 11),
+                  ),
+                  TextButton(
+                    onPressed: () {
+                      Navigator.of(context).pushReplacement(
+                        MaterialPageRoute(builder: (_) => const HomeShell()),
+                      );
+                    },
+                    child: const Text('دخول مباشر'),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
@@ -48,6 +178,9 @@ class SoumRequest {
     required this.pin,
     required this.activeTrip,
     required this.rated,
+    required this.driverName,
+    required this.carModel,
+    required this.rating,
   });
 
   final String id;
@@ -59,6 +192,9 @@ class SoumRequest {
   String pin;
   bool activeTrip;
   bool rated;
+  final String driverName;
+  final String carModel;
+  final double rating;
 }
 
 class ReportItem {
@@ -132,18 +268,25 @@ class _HomeShellState extends State<HomeShell> {
   int _lastCheckpointTab = 0;
   bool _isDriverMode = false;
   bool _lastCheckpointDriverMode = false;
+  bool _driverOnline = true;
+  bool _dhikrAudioEnabled = true;
+  int _proposedSoum = 2500;
+  int _adminSection = 0;
 
   final List<SoumRequest> _soumRequests = [
     SoumRequest(
       id: 'SM-101',
       from: 'الغيضة - السوق المركزي',
       to: 'ميناء نشطون',
-      price: 4500,
+      price: 3000,
       bids: 3,
-      status: 'تم اعتماد السوم',
+      status: 'تم قبول السوم',
       pin: '4821',
       activeTrip: true,
       rated: false,
+      driverName: 'صلاح رشاد السعدي',
+      carModel: 'تويوتا كورولا 2018',
+      rating: 4.9,
     ),
     SoumRequest(
       id: 'SM-102',
@@ -155,6 +298,9 @@ class _HomeShellState extends State<HomeShell> {
       pin: '',
       activeTrip: false,
       rated: false,
+      driverName: 'سالم بن مبارك',
+      carModel: 'تويوتا كامري',
+      rating: 4.5,
     ),
     SoumRequest(
       id: 'SM-105',
@@ -166,6 +312,9 @@ class _HomeShellState extends State<HomeShell> {
       pin: '',
       activeTrip: false,
       rated: false,
+      driverName: 'عوض سعيد',
+      carModel: 'هايلكس غمارتين',
+      rating: 4.8,
     ),
   ];
 
@@ -218,15 +367,15 @@ class _HomeShellState extends State<HomeShell> {
   final List<DriverCodeItem> _driverCodes = [
     DriverCodeItem(
       ref: 'DRV-1001',
-      driver: 'سالم بن مبارك',
+      driver: 'صلاح رشاد السعدي',
       code: 'MHR-8492',
-      traffic: 'مطابق لبيانات المرور',
+      traffic: 'معتمد مرورياً (رقم 4082)',
       state: 'مفعل',
-      daysLeft: 18,
+      daysLeft: 12,
     ),
     DriverCodeItem(
       ref: 'DRV-1002',
-      driver: 'عوض سعيد',
+      driver: 'سالم بن حبتور',
       code: 'MHR-3105',
       traffic: 'بانتظار مراجعة الضمان',
       state: 'pending_alt_review',
@@ -238,8 +387,8 @@ class _HomeShellState extends State<HomeShell> {
   final List<String> _sosLogs = [];
 
   final List<String> _dhikrList = const [
+    'سبحان الله وبحمده، أستغفر الله.. في أمان الله ورعايته',
     'سبحان الذي سخّر لنا هذا وما كنا له مقرنين',
-    'بسم الله توكلت على الله ولا حول ولا قوة إلا بالله',
     'اللهم إنا نسألك في سفرنا هذا البر والتقوى',
   ];
   int _dhikrIndex = 0;
@@ -261,7 +410,7 @@ class _HomeShellState extends State<HomeShell> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(message),
-        backgroundColor: color ?? const Color(0xFF00695C),
+        backgroundColor: color ?? MasarAlmahraApp.emerald,
         behavior: SnackBarBehavior.floating,
       ),
     );
@@ -270,103 +419,159 @@ class _HomeShellState extends State<HomeShell> {
   void _triggerSosAlert() {
     final now = TimeOfDay.now().format(context);
     setState(() {
-      _sosLogs.insert(
-        0,
-        'تنبيه SOS فوري ($now) - بث الموقع للإدارة وبوابة المرور',
-      );
+      _sosLogs.insert(0, 'SOS ($now) - بث الموقع للإدارة وبوابة المرور');
       _saveCheckpoint();
     });
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
+        backgroundColor: MasarAlmahraApp.cardDark,
         title: const Row(
           children: [
-            Icon(Icons.emergency, color: Colors.red),
+            Icon(Icons.emergency, color: Colors.redAccent),
             SizedBox(width: 8),
-            Text('تم إرسال طوارئ SOS'),
+            Text('تنبيه طوارئ SOS'),
           ],
         ),
         content: const Text(
-          'تم تسجيل بث الموقع وإرسال تنبيه عاجل إلى الإدارة وبوابة المرور للتنسيق الميداني.',
+          'تم إرسال بث الموقع الفوري إلى غرفة العمليات والإدارة المرورية.',
         ),
         actions: [
           FilledButton(
             onPressed: () => Navigator.pop(ctx),
-            style: FilledButton.styleFrom(backgroundColor: Colors.red),
-            child: const Text('حسناً'),
+            style: FilledButton.styleFrom(backgroundColor: Colors.redAccent),
+            child: const Text('إغلاق'),
           ),
         ],
       ),
     );
   }
 
-  void _openNewSoumDialog() {
-    final fromController = TextEditingController();
-    final toController = TextEditingController();
-    final priceController = TextEditingController(text: '3000');
+  void _openVerificationSheet() {
+    final nameCtrl = TextEditingController(text: 'صلاح رشاد السعدي');
+    final phoneCtrl = TextEditingController(text: '+967 71XXXXXXX');
+    final carCtrl = TextEditingController(text: 'تويوتا كورولا - 2018');
+    final plateCtrl = TextEditingController(text: '8502 / مؤقت المهرة');
+    String guaranteeType = 'ضمانة تجارية معتمدة / كفالة';
 
-    showDialog(
+    showModalBottomSheet(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('إضافة طلب سوم جديد'),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: fromController,
-                decoration: const InputDecoration(labelText: 'نقطة الانطلاق'),
-              ),
-              const SizedBox(height: 8),
-              TextField(
-                controller: toController,
-                decoration: const InputDecoration(labelText: 'الوجهة'),
-              ),
-              const SizedBox(height: 8),
-              TextField(
-                controller: priceController,
-                keyboardType: TextInputType.number,
-                decoration: const InputDecoration(labelText: 'السوم المبدئي (ر.ي)'),
-              ),
-            ],
+      isScrollControlled: true,
+      backgroundColor: MasarAlmahraApp.cardDark,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      ),
+      builder: (ctx) => StatefulBuilder(
+        builder: (context, setModalState) => Padding(
+          padding: EdgeInsets.only(
+            left: 16,
+            right: 16,
+            top: 18,
+            bottom: MediaQuery.of(context).viewInsets.bottom + 20,
+          ),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'تسجيل المرّن والضمانات المعتمدة',
+                  style: TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.bold,
+                    color: MasarAlmahraApp.gold,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                const Text(
+                  'بدون بريد إلكتروني — مطابقة برقم الجوال والوثائق المرنة',
+                  style: TextStyle(fontSize: 12, color: Colors.white70),
+                ),
+                const SizedBox(height: 14),
+                TextField(
+                  controller: nameCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'الاسم الكامل (مطابق للهوية)',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: phoneCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'رقم الهاتف (SMS)',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: carCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'نوع وموديل المركبة',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: plateCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'رقم اللوحة / الترخيص المؤقت',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                DropdownButtonFormField<String>(
+                  value: guaranteeType,
+                  decoration: const InputDecoration(
+                    labelText: 'الضمانة البديلة / الوثيقة',
+                    border: OutlineInputBorder(),
+                  ),
+                  items: const [
+                    DropdownMenuItem(
+                      value: 'ضمانة تجارية معتمدة / كفالة',
+                      child: Text('ضمانة تجارية معتمدة / كفالة'),
+                    ),
+                    DropdownMenuItem(
+                      value: 'رخصة المركبة أو سند جمركي مؤقت',
+                      child: Text('رخصة المركبة أو سند جمركي مؤقت'),
+                    ),
+                  ],
+                  onChanged: (v) =>
+                      setModalState(() => guaranteeType = v ?? guaranteeType),
+                ),
+                const SizedBox(height: 14),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    onPressed: () {
+                      final refId = 'DRV-${1003 + _driverCodes.length}';
+                      setState(() {
+                        _driverCodes.insert(
+                          0,
+                          DriverCodeItem(
+                            ref: refId,
+                            driver: nameCtrl.text.trim().isEmpty
+                                ? 'سائق جديد'
+                                : nameCtrl.text.trim(),
+                            code: 'MHR-${5000 + _driverCodes.length}',
+                            traffic: guaranteeType,
+                            state: 'pending_alt_review',
+                            daysLeft: 30,
+                          ),
+                        );
+                        _saveCheckpoint();
+                      });
+                      Navigator.pop(ctx);
+                      _showSnack('تم إرسال طلب التحقق والضمان ($refId)');
+                    },
+                    icon: const Icon(Icons.verified),
+                    label: const Text('إرسال طلب التحقق والضمان'),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('إلغاء'),
-          ),
-          FilledButton(
-            onPressed: () {
-              final from = fromController.text.trim();
-              final to = toController.text.trim();
-              final price = int.tryParse(priceController.text.trim()) ?? 2500;
-              if (from.isEmpty || to.isEmpty) return;
-
-              setState(() {
-                final newId = 'SM-${106 + _soumRequests.length}';
-                _soumRequests.insert(
-                  0,
-                  SoumRequest(
-                    id: newId,
-                    from: from,
-                    to: to,
-                    price: price,
-                    bids: 0,
-                    status: 'مفتوح للعروض',
-                    pin: '',
-                    activeTrip: false,
-                    rated: false,
-                  ),
-                );
-                _saveCheckpoint();
-              });
-              Navigator.pop(ctx);
-              _showSnack('تم نشر طلب السوم الجديد بنجاح');
-            },
-            child: const Text('نشر الطلب'),
-          ),
-        ],
       ),
     );
   }
@@ -374,80 +579,76 @@ class _HomeShellState extends State<HomeShell> {
   void _openRatingDialog(int index) {
     final trip = _soumRequests[index];
     int stars = 5;
-    final availableChips = [
+    final chips = [
       'التزم بالسوم المتفق عليه',
       'قيادة هادئة',
       'نظافة المركبة',
       'تأخر في الوصول',
     ];
-    final selectedChips = <String>{'التزم بالسوم المتفق عليه'};
-    final noteController = TextEditingController();
-    bool isSafetyComplaint = false;
+    final selected = <String>{'التزم بالسوم المتفق عليه'};
+    final noteCtrl = TextEditingController();
+    bool safetyTicket = false;
 
     showDialog(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (context, setModalState) => AlertDialog(
+          backgroundColor: MasarAlmahraApp.cardDark,
           title: Text('تقييم الرحلة ${trip.id}'),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('الخطوة 1: التقييم العام'),
-                const SizedBox(height: 6),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: List.generate(5, (i) {
-                    final value = i + 1;
+                    final v = i + 1;
                     return IconButton(
-                      onPressed: () => setModalState(() => stars = value),
+                      onPressed: () => setModalState(() => stars = v),
                       icon: Icon(
-                        value <= stars ? Icons.star : Icons.star_border,
-                        color: Colors.amber,
+                        v <= stars ? Icons.star : Icons.star_border,
+                        color: MasarAlmahraApp.gold,
                       ),
                     );
                   }),
                 ),
-                const SizedBox(height: 8),
                 Wrap(
                   spacing: 6,
                   runSpacing: 6,
-                  children: availableChips.map((chip) {
-                    final isSelected = selectedChips.contains(chip);
+                  children: chips.map((c) {
+                    final active = selected.contains(c);
                     return FilterChip(
-                      label: Text(chip),
-                      selected: isSelected,
+                      label: Text(c),
+                      selected: active,
                       onSelected: (val) {
                         setModalState(() {
                           if (val) {
-                            selectedChips.add(chip);
+                            selected.add(c);
                           } else {
-                            selectedChips.remove(chip);
+                            selected.remove(c);
                           }
                         });
                       },
                     );
                   }).toList(),
                 ),
-                const Divider(height: 20),
-                const Text('الخطوة 2: ملاحظة أو بلاغ خاص'),
-                const SizedBox(height: 6),
+                const SizedBox(height: 10),
                 TextField(
-                  controller: noteController,
+                  controller: noteCtrl,
                   maxLines: 2,
                   decoration: const InputDecoration(
-                    hintText: 'اكتب ملاحظتك هنا...',
+                    hintText: 'ملاحظة خاصة...',
                     border: OutlineInputBorder(),
                   ),
                 ),
                 CheckboxListTile(
                   contentPadding: EdgeInsets.zero,
-                  value: isSafetyComplaint,
-                  onChanged: (val) =>
-                      setModalState(() => isSafetyComplaint = val ?? false),
+                  value: safetyTicket,
+                  onChanged: (v) =>
+                      setModalState(() => safetyTicket = v ?? false),
                   title: const Text(
-                    'تحويل كبلاغ سلامة / تذكرة مراجعة خاصة',
+                    'تحويل لتذكرة مراجعة سلامة',
                     style: TextStyle(fontSize: 13),
                   ),
                 ),
@@ -468,22 +669,19 @@ class _HomeShellState extends State<HomeShell> {
                     RatingTicketItem(
                       tripId: trip.id,
                       stars: stars,
-                      chips: selectedChips.join('، '),
-                      note: noteController.text.trim(),
-                      isTicket: isSafetyComplaint || stars <= 2,
+                      chips: selected.join('، '),
+                      note: noteCtrl.text.trim(),
+                      isTicket: safetyTicket || stars <= 2,
                     ),
                   );
                   _saveCheckpoint();
                 });
                 Navigator.pop(ctx);
-                if (isSafetyComplaint || stars <= 2) {
-                  _showSnack(
-                    'تم استلام بلاغك رسميًا وتحويله إلى تذكرة مراجعة خاصة.',
-                    color: Colors.orange.shade800,
-                  );
-                } else {
-                  _showSnack('شكرًا لتقييمك! تم حفظه في سجل الثقة.');
-                }
+                _showSnack(
+                  safetyTicket || stars <= 2
+                      ? 'تم تحويل البلاغ إلى تذكرة مراجعة خاصة.'
+                      : 'شكرًا لتقييمك! تم حفظه في سجل الثقة.',
+                );
               },
               child: const Text('إرسال'),
             ),
@@ -493,88 +691,15 @@ class _HomeShellState extends State<HomeShell> {
     );
   }
 
-  void _openNewReportDialog() {
-    final titleController = TextEditingController();
-    final locationController = TextEditingController(text: 'المهرة');
-    String type = 'مفقودات';
-
-    showDialog(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (context, setModalState) => AlertDialog(
-          title: const Text('إضافة بلاغ أو خدمة'),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                DropdownButtonFormField<String>(
-                  value: type,
-                  decoration: const InputDecoration(labelText: 'التصنيف'),
-                  items: const [
-                    DropdownMenuItem(value: 'مفقودات', child: Text('مفقودات')),
-                    DropdownMenuItem(
-                      value: 'طوارئ الطرق',
-                      child: Text('طوارئ الطرق'),
-                    ),
-                    DropdownMenuItem(value: 'خدمات', child: Text('خدمات')),
-                  ],
-                  onChanged: (val) =>
-                      setModalState(() => type = val ?? 'مفقودات'),
-                ),
-                const SizedBox(height: 8),
-                TextField(
-                  controller: titleController,
-                  decoration: const InputDecoration(labelText: 'العنوان / الوصف'),
-                ),
-                const SizedBox(height: 8),
-                TextField(
-                  controller: locationController,
-                  decoration: const InputDecoration(labelText: 'الموقع'),
-                ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('إلغاء'),
-            ),
-            FilledButton(
-              onPressed: () {
-                if (titleController.text.trim().isEmpty) return;
-                setState(() {
-                  _reports.insert(
-                    0,
-                    ReportItem(
-                      title: titleController.text.trim(),
-                      type: type,
-                      location: locationController.text.trim(),
-                      status: type == 'طوارئ الطرق' ? 'تنبيه' : 'نشط',
-                      deliveryNote: '',
-                    ),
-                  );
-                  _saveCheckpoint();
-                });
-                Navigator.pop(ctx);
-                _showSnack('تم تسجيل البلاغ وإشعار الأطراف المعنية');
-              },
-              child: const Text('إرسال البلاغ'),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
   void _openDeliveryNoteDialog(int index) {
-    final controller = TextEditingController(text: _reports[index].deliveryNote);
-
+    final ctrl = TextEditingController(text: _reports[index].deliveryNote);
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
+        backgroundColor: MasarAlmahraApp.cardDark,
         title: const Text('إضافة ملاحظة تسليم'),
         content: TextField(
-          controller: controller,
+          controller: ctrl,
           maxLines: 2,
           decoration: const InputDecoration(
             hintText: 'مثال: تم التسليم في نقطة الاستلام المعتمدة',
@@ -589,12 +714,12 @@ class _HomeShellState extends State<HomeShell> {
           FilledButton(
             onPressed: () {
               setState(() {
-                _reports[index].deliveryNote = controller.text.trim();
+                _reports[index].deliveryNote = ctrl.text.trim();
                 _reports[index].status = 'تم التسليم';
                 _saveCheckpoint();
               });
               Navigator.pop(ctx);
-              _showSnack('تم تحديث ملاحظة التسليم بنجاح');
+              _showSnack('تم تحديث ملاحظة التسليم');
             },
             child: const Text('حفظ'),
           ),
@@ -603,109 +728,56 @@ class _HomeShellState extends State<HomeShell> {
     );
   }
 
-  void _openNewDriverRequestDialog() {
-    final nameController = TextEditingController();
-    bool hasTrafficApproval = true;
-
-    showDialog(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (context, setModalState) => AlertDialog(
-          title: const Text('طلب انضمام سائق جديد'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: nameController,
-                decoration: const InputDecoration(labelText: 'اسم السائق الكامل'),
-              ),
-              const SizedBox(height: 8),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                value: hasTrafficApproval,
-                onChanged: (val) =>
-                    setModalState(() => hasTrafficApproval = val),
-                title: const Text(
-                  'مطابقة مرورية جاهزة',
-                  style: TextStyle(fontSize: 13),
-                ),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('إلغاء'),
-            ),
-            FilledButton(
-              onPressed: () {
-                if (nameController.text.trim().isEmpty) return;
-                final refId = 'DRV-${1003 + _driverCodes.length}';
-                setState(() {
-                  _driverCodes.insert(
-                    0,
-                    DriverCodeItem(
-                      ref: refId,
-                      driver: nameController.text.trim(),
-                      code: 'MHR-${4000 + _driverCodes.length}',
-                      traffic: hasTrafficApproval
-                          ? 'بانتظار مطابقة المرور'
-                          : 'بانتظار مراجعة الضمان البديل',
-                      state: hasTrafficApproval
-                          ? 'pending_traffic'
-                          : 'pending_alt_review',
-                      daysLeft: 30,
-                    ),
-                  );
-                  _saveCheckpoint();
-                });
-                Navigator.pop(ctx);
-                _showSnack('تم إنشاء الطلب برقم مرجعي $refId');
-              },
-              child: const Text('تقديم الطلب'),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final pages = [
-      _buildSoumTab(),
-      _buildTravelTab(),
-      _buildServicesTab(),
-      _buildAdminTab(),
+      _isDriverMode ? _buildDriverSoumScreen() : _buildRiderSoumScreen(),
+      _buildTravelScreen(),
+      _buildServicesScreen(),
+      _buildAdminCommandScreen(),
     ];
 
     return Scaffold(
       appBar: AppBar(
-        title: const Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        title: Row(
           children: [
-            Text(
-              'مسار المهرة',
-              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
-            ),
-            Text(
-              'طريقك آمن وسومك أوضح',
-              style: TextStyle(fontSize: 11, color: Colors.black54),
+            const Icon(Icons.alt_route, color: MasarAlmahraApp.emerald),
+            const SizedBox(width: 8),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'مسار المهرة',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                ),
+                Text(
+                  _isDriverMode ? 'واجهة السائق' : 'طريقك آمن وسومك أوضح',
+                  style: const TextStyle(
+                    fontSize: 11,
+                    color: MasarAlmahraApp.gold,
+                  ),
+                ),
+              ],
             ),
           ],
         ),
         actions: [
+          IconButton(
+            onPressed: _openVerificationSheet,
+            tooltip: 'التحقق والضمان',
+            icon: const Icon(Icons.badge_outlined),
+          ),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
             child: SegmentedButton<bool>(
               segments: const [
                 ButtonSegment<bool>(value: false, label: Text('راكب')),
                 ButtonSegment<bool>(value: true, label: Text('سائق')),
               ],
               selected: {_isDriverMode},
-              onSelectionChanged: (selection) {
+              onSelectionChanged: (sel) {
                 setState(() {
-                  _isDriverMode = selection.first;
+                  _isDriverMode = sel.first;
                   _saveCheckpoint();
                 });
               },
@@ -714,20 +786,8 @@ class _HomeShellState extends State<HomeShell> {
         ],
       ),
       body: pages[_selectedTab],
-      floatingActionButton: _selectedTab == 0 && !_isDriverMode
-          ? FloatingActionButton.extended(
-              onPressed: _openNewSoumDialog,
-              icon: const Icon(Icons.add),
-              label: const Text('سوم جديد'),
-            )
-          : _selectedTab == 2
-              ? FloatingActionButton.extended(
-                  onPressed: _openNewReportDialog,
-                  icon: const Icon(Icons.campaign),
-                  label: const Text('بلاغ جديد'),
-                )
-              : null,
       bottomNavigationBar: NavigationBar(
+        backgroundColor: MasarAlmahraApp.cardDark,
         selectedIndex: _selectedTab,
         onDestinationSelected: (i) {
           setState(() {
@@ -735,33 +795,93 @@ class _HomeShellState extends State<HomeShell> {
             _saveCheckpoint();
           });
         },
-        destinations: const [
+        destinations: [
           NavigationDestination(
-            icon: Icon(Icons.directions_car_outlined),
-            selectedIcon: Icon(Icons.directions_car),
-            label: 'السوم',
+            icon: const Icon(Icons.local_taxi_outlined),
+            selectedIcon: const Icon(Icons.local_taxi),
+            label: _isDriverMode ? 'الطلبات' : 'الرحلات',
           ),
           NavigationDestination(
-            icon: Icon(Icons.departure_board_outlined),
-            selectedIcon: Icon(Icons.departure_board),
-            label: 'السفريات',
+            icon: const Icon(Icons.departure_board_outlined),
+            selectedIcon: const Icon(Icons.departure_board),
+            label: _isDriverMode ? 'الاشتراكات' : 'سفر المدن',
           ),
           NavigationDestination(
-            icon: Icon(Icons.storefront_outlined),
-            selectedIcon: Icon(Icons.storefront),
-            label: 'الخدمات',
+            icon: const Icon(Icons.inventory_2_outlined),
+            selectedIcon: const Icon(Icons.inventory_2),
+            label: _isDriverMode ? 'البلاغات' : 'المفقودات',
           ),
           NavigationDestination(
-            icon: Icon(Icons.verified_user_outlined),
-            selectedIcon: Icon(Icons.verified_user),
-            label: 'الإدارة',
+            icon: const Icon(Icons.admin_panel_settings_outlined),
+            selectedIcon: const Icon(Icons.admin_panel_settings),
+            label: _isDriverMode ? 'حسابي' : 'الإدارة',
           ),
         ],
       ),
     );
   }
 
-  Widget _buildSoumTab() {
+  Widget _buildMapCard({required bool showSos}) {
+    return Container(
+      height: 175,
+      decoration: BoxDecoration(
+        color: const Color(0xFF0E2622),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFF1F473F)),
+      ),
+      child: Stack(
+        children: [
+          CustomPaint(
+            size: const Size(double.infinity, 175),
+            painter: _GridMapPainter(),
+          ),
+          const Positioned(
+            top: 12,
+            right: 12,
+            child: Chip(
+              avatar: Icon(Icons.radar, size: 16, color: MasarAlmahraApp.emerald),
+              label: Text('خريطة المهرة الحية • الغيضة'),
+            ),
+          ),
+          if (showSos)
+            Positioned(
+              top: 12,
+              left: 12,
+              child: FilledButton.icon(
+                onPressed: _triggerSosAlert,
+                style: FilledButton.styleFrom(
+                  backgroundColor: const Color(0xFFD32F2F),
+                  foregroundColor: Colors.white,
+                ),
+                icon: const Icon(Icons.emergency, size: 18),
+                label: const Text('SOS طوارئ'),
+              ),
+            ),
+          const Positioned(
+            bottom: 12,
+            right: 14,
+            child: Row(
+              children: [
+                Icon(Icons.directions_car, color: MasarAlmahraApp.gold, size: 22),
+                SizedBox(width: 6),
+                Text(
+                  '4 مركبات قريبة',
+                  style: TextStyle(fontSize: 12, color: Colors.white70),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildRiderSoumScreen() {
+    final acceptedTrip = _soumRequests.firstWhere(
+      (e) => e.pin.isNotEmpty,
+      orElse: () => _soumRequests.first,
+    );
+
     return ListView(
       padding: const EdgeInsets.all(14),
       children: [
@@ -775,79 +895,223 @@ class _HomeShellState extends State<HomeShell> {
               label: const Text('متابعة من حيث توقفت'),
             ),
           ),
-        Container(
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: const Color(0xFF99EFE2),
-            borderRadius: BorderRadius.circular(14),
-          ),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+        _buildMapCard(showSos: true),
+        const SizedBox(height: 12),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'أدخل سومك المقترح',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                ),
+                const SizedBox(height: 10),
+                Row(
                   children: [
-                    Text(
-                      _isDriverMode
-                          ? 'وضع السائق نشط — قدّم عرضك أو تابع الرحلة'
-                          : 'وضع الراكب نشط — اطرح سومتك واختر العرض الأنسب',
-                      style: const TextStyle(
-                        fontWeight: FontWeight.bold,
-                        color: Color(0xFF063B34),
+                    Expanded(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 12,
+                        ),
+                        decoration: BoxDecoration(
+                          color: MasarAlmahraApp.bgDark,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: const Color(0xFF234A42)),
+                        ),
+                        child: Text(
+                          '$_proposedSoum ر.ي | YER',
+                          style: const TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.bold,
+                            color: MasarAlmahraApp.gold,
+                          ),
+                        ),
                       ),
                     ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'الذكر الآن: ${_dhikrList[_dhikrIndex]}',
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: Color(0xFF063B34),
+                    const SizedBox(width: 8),
+                    IconButton.filledTonal(
+                      onPressed: () => setState(
+                        () => _proposedSoum =
+                            (_proposedSoum - 500).clamp(1000, 50000),
                       ),
+                      icon: const Icon(Icons.remove),
+                    ),
+                    const SizedBox(width: 4),
+                    IconButton.filled(
+                      onPressed: () => setState(() => _proposedSoum += 500),
+                      icon: const Icon(Icons.add),
                     ),
                   ],
                 ),
-              ),
-              IconButton(
-                onPressed: () => setState(
-                  () => _dhikrIndex = (_dhikrIndex + 1) % _dhikrList.length,
-                ),
-                tooltip: 'تحديث الذكر',
-                icon: const Icon(Icons.volume_up, color: Color(0xFF063B34)),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
         const SizedBox(height: 10),
-        Row(
-          children: [
-            Expanded(
-              child: FilledButton.icon(
-                onPressed: _triggerSosAlert,
-                style: FilledButton.styleFrom(backgroundColor: Colors.red),
-                icon: const Icon(Icons.emergency),
-                label: const Text('طوارئ SOS'),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: OutlinedButton.icon(
-                onPressed: () => _showSnack(
-                  'تنبيه سرعة: تم رصد تجاوز الحد المسموح مؤقتًا في الرحلة.',
-                  color: Colors.orange.shade800,
+        Card(
+          color: const Color(0xFF102E28),
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const Icon(Icons.graphic_eq, color: MasarAlmahraApp.emerald),
+                    const SizedBox(width: 8),
+                    const Expanded(
+                      child: Text(
+                        'صوت الأذكار والتوعية',
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          color: MasarAlmahraApp.gold,
+                        ),
+                      ),
+                    ),
+                    Switch(
+                      value: _dhikrAudioEnabled,
+                      onChanged: (v) => setState(() => _dhikrAudioEnabled = v),
+                    ),
+                  ],
                 ),
-                icon: const Icon(Icons.speed),
-                label: const Text('فحص السرعة'),
-              ),
+                Text(
+                  _dhikrList[_dhikrIndex],
+                  style: const TextStyle(fontSize: 13, color: Colors.white),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'PIN الرحلة: ${acceptedTrip.pin.isEmpty ? "4821" : acceptedTrip.pin}',
+                      style: const TextStyle(
+                        color: MasarAlmahraApp.emerald,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    TextButton.icon(
+                      onPressed: () => setState(
+                        () => _dhikrIndex =
+                            (_dhikrIndex + 1) % _dhikrList.length,
+                      ),
+                      icon: const Icon(Icons.refresh, size: 18),
+                      label: const Text('ذكر التالي'),
+                    ),
+                  ],
+                ),
+              ],
             ),
-          ],
+          ),
         ),
         const SizedBox(height: 12),
+        const Text(
+          'عروض السائقين الواردة',
+          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+        ),
+        const SizedBox(height: 8),
         ...List.generate(_soumRequests.length, (i) {
           final item = _soumRequests[i];
-          final hasPin = item.pin.isNotEmpty;
-
+          final accepted = item.pin.isNotEmpty;
           return Card(
-            margin: const EdgeInsets.only(bottom: 12),
+            margin: const EdgeInsets.only(bottom: 10),
+            child: ListTile(
+              contentPadding: const EdgeInsets.all(12),
+              leading: CircleAvatar(
+                backgroundColor: MasarAlmahraApp.bgDark,
+                child: Text(
+                  item.rating.toStringAsFixed(1),
+                  style: const TextStyle(
+                    color: MasarAlmahraApp.gold,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 13,
+                  ),
+                ),
+              ),
+              title: Text('${item.driverName} • ${item.carModel}'),
+              subtitle: Text(
+                '${item.from} ← ${item.to}\n${item.price} ر.ي ${accepted ? "• PIN: ${item.pin}" : ""}',
+              ),
+              isThreeLine: true,
+              trailing: accepted
+                  ? (item.rated
+                        ? const Chip(label: Text('مقيّمة'))
+                        : FilledButton.tonal(
+                            onPressed: () => _openRatingDialog(i),
+                            child: const Text('تقييم'),
+                          ))
+                  : FilledButton(
+                      onPressed: () {
+                        setState(() {
+                          item.pin = '${4100 + i * 73}';
+                          item.status = 'تم قبول السوم';
+                          item.activeTrip = true;
+                          _saveCheckpoint();
+                        });
+                        _showSnack('تم قبول السوم وتثبيت PIN الرحلة');
+                      },
+                      child: const Text('قبول'),
+                    ),
+            ),
+          );
+        }),
+      ],
+    );
+  }
+
+  Widget _buildDriverSoumScreen() {
+    final activeDriver = _driverCodes.first;
+    return ListView(
+      padding: const EdgeInsets.all(14),
+      children: [
+        Card(
+          child: SwitchListTile(
+            value: _driverOnline,
+            onChanged: (v) => setState(() => _driverOnline = v),
+            title: Text(
+              _driverOnline ? 'متصل ونشط' : 'غير متصل',
+              style: const TextStyle(fontWeight: FontWeight.bold),
+            ),
+            subtitle: const Text('Online & Active — استقبال طلبات السوم'),
+          ),
+        ),
+        const SizedBox(height: 10),
+        Card(
+          color: const Color(0xFF0E332B),
+          child: ListTile(
+            leading: const Icon(
+              Icons.verified,
+              color: MasarAlmahraApp.emerald,
+              size: 32,
+            ),
+            title: const Text(
+              'اشتراك ساري',
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+                color: MasarAlmahraApp.gold,
+              ),
+            ),
+            subtitle: Text(
+              'باقي ${activeDriver.daysLeft} يومًا • كود التفعيل: ${activeDriver.code}',
+            ),
+            trailing: FilledButton.tonal(
+              onPressed: () => setState(() => _selectedTab = 3),
+              child: const Text('الإدارة'),
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        const Text(
+          'طلبات الركاب الحالية',
+          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+        ),
+        const SizedBox(height: 8),
+        ...List.generate(_soumRequests.length, (i) {
+          final item = _soumRequests[i];
+          return Card(
+            margin: const EdgeInsets.only(bottom: 10),
             child: Padding(
               padding: const EdgeInsets.all(14),
               child: Column(
@@ -857,74 +1121,45 @@ class _HomeShellState extends State<HomeShell> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        '${item.id} • ${item.status}',
-                        style: const TextStyle(fontWeight: FontWeight.bold),
-                      ),
-                      Text(
-                        '${item.price} ر.ي',
+                        '${item.id} • ${item.price} ر.ي',
                         style: const TextStyle(
                           fontWeight: FontWeight.bold,
-                          color: Color(0xFF00695C),
-                          fontSize: 16,
+                          color: MasarAlmahraApp.gold,
                         ),
                       ),
+                      Chip(label: Text(item.status)),
                     ],
                   ),
-                  const SizedBox(height: 6),
-                  Text('من: ${item.from}'),
-                  Text('إلى: ${item.to}'),
-                  if (hasPin)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 6),
-                      child: Text(
-                        'PIN الرحلة المعتمد: ${item.pin}',
-                        style: const TextStyle(
-                          color: Color(0xFF00695C),
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
+                  Text('${item.from} ← ${item.to}'),
                   const SizedBox(height: 10),
                   Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text('العروض: ${item.bids}'),
-                      Wrap(
-                        spacing: 8,
-                        children: [
-                          OutlinedButton(
-                            onPressed: () {
-                              setState(() {
-                                item.price += 500;
-                                item.bids += 1;
-                                _saveCheckpoint();
-                              });
-                            },
-                            child: const Text('+500 سوم'),
-                          ),
-                          if (!hasPin)
-                            FilledButton(
-                              onPressed: () {
-                                setState(() {
-                                  item.status = 'تم اعتماد السوم';
-                                  item.pin = '${4100 + i * 73}';
-                                  item.activeTrip = true;
-                                  _saveCheckpoint();
-                                });
-                                _showSnack(
-                                  'تم اعتماد السوم وتثبيت PIN الرحلة تلقائيًا',
-                                );
-                              },
-                              child: const Text('اعتماد'),
-                            )
-                          else if (!item.rated)
-                            FilledButton.tonal(
-                              onPressed: () => _openRatingDialog(i),
-                              child: const Text('تقييم الرحلة'),
-                            )
-                          else
-                            const Chip(label: Text('تم التقييم')),
-                        ],
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: () {
+                            setState(() {
+                              item.price += 500;
+                              item.bids += 1;
+                              _saveCheckpoint();
+                            });
+                            _showSnack('تم تقديم عرض سوم بديل');
+                          },
+                          child: const Text('عرض سوم بديل'),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: FilledButton(
+                          onPressed: () {
+                            setState(() {
+                              item.pin = '${6100 + i * 37}';
+                              item.status = 'بدء الرحلة';
+                              _saveCheckpoint();
+                            });
+                            _showSnack('تم قبول الطلب وتوليد PIN');
+                          },
+                          child: const Text('قبول'),
+                        ),
                       ),
                     ],
                   ),
@@ -937,7 +1172,7 @@ class _HomeShellState extends State<HomeShell> {
     );
   }
 
-  Widget _buildTravelTab() {
+  Widget _buildTravelScreen() {
     return ListView(
       padding: const EdgeInsets.all(14),
       children: [
@@ -954,7 +1189,10 @@ class _HomeShellState extends State<HomeShell> {
                 const SizedBox(height: 12),
                 DropdownButtonFormField<String>(
                   value: _fromCity,
-                  decoration: const InputDecoration(labelText: 'مدينة الانطلاق'),
+                  decoration: const InputDecoration(
+                    labelText: 'مدينة الانطلاق',
+                    border: OutlineInputBorder(),
+                  ),
                   items: _cities
                       .map((c) => DropdownMenuItem(value: c, child: Text(c)))
                       .toList(),
@@ -963,13 +1201,16 @@ class _HomeShellState extends State<HomeShell> {
                 const SizedBox(height: 10),
                 DropdownButtonFormField<String>(
                   value: _toCity,
-                  decoration: const InputDecoration(labelText: 'مدينة الوصول'),
+                  decoration: const InputDecoration(
+                    labelText: 'مدينة الوصول',
+                    border: OutlineInputBorder(),
+                  ),
                   items: _cities
                       .map((c) => DropdownMenuItem(value: c, child: Text(c)))
                       .toList(),
                   onChanged: (v) => setState(() => _toCity = v ?? _toCity),
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: 12),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
@@ -982,7 +1223,7 @@ class _HomeShellState extends State<HomeShell> {
                               : null,
                           icon: const Icon(Icons.remove_circle_outline),
                         ),
-                        Text('$_seats', style: const TextStyle(fontSize: 16)),
+                        Text('$_seats'),
                         IconButton(
                           onPressed: () => setState(() => _seats++),
                           icon: const Icon(Icons.add_circle_outline),
@@ -1002,17 +1243,14 @@ class _HomeShellState extends State<HomeShell> {
                         _saveCheckpoint();
                       });
                     },
-                    child: const Text('تأكيد طلب الحجز'),
+                    child: const Text('تأكيد الحجز'),
                   ),
                 ),
                 if (_bookingMessage != null) ...[
                   const SizedBox(height: 10),
                   Text(
                     _bookingMessage!,
-                    style: const TextStyle(
-                      color: Color(0xFF00695C),
-                      fontWeight: FontWeight.w600,
-                    ),
+                    style: const TextStyle(color: MasarAlmahraApp.emerald),
                   ),
                 ],
               ],
@@ -1023,14 +1261,13 @@ class _HomeShellState extends State<HomeShell> {
     );
   }
 
-  Widget _buildServicesTab() {
+  Widget _buildServicesScreen() {
     return ListView.builder(
       padding: const EdgeInsets.all(14),
       itemCount: _reports.length,
       itemBuilder: (context, i) {
         final item = _reports[i];
         final isLost = item.type == 'مفقودات';
-
         return Card(
           margin: const EdgeInsets.only(bottom: 10),
           child: Padding(
@@ -1048,7 +1285,6 @@ class _HomeShellState extends State<HomeShell> {
                             item.title,
                             style: const TextStyle(fontWeight: FontWeight.bold),
                           ),
-                          const SizedBox(height: 4),
                           Text('${item.type} • ${item.location}'),
                         ],
                       ),
@@ -1062,21 +1298,16 @@ class _HomeShellState extends State<HomeShell> {
                     'ملاحظة التسليم: ${item.deliveryNote}',
                     style: const TextStyle(
                       fontSize: 12,
-                      color: Color(0xFF00695C),
+                      color: MasarAlmahraApp.emerald,
                     ),
                   ),
                 ],
-                if (isLost) ...[
-                  const SizedBox(height: 6),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: TextButton.icon(
-                      onPressed: () => _openDeliveryNoteDialog(i),
-                      icon: const Icon(Icons.note_add_outlined, size: 18),
-                      label: const Text('إضافة ملاحظة تسليم'),
-                    ),
+                if (isLost)
+                  TextButton.icon(
+                    onPressed: () => _openDeliveryNoteDialog(i),
+                    icon: const Icon(Icons.note_add_outlined, size: 18),
+                    label: const Text('إضافة ملاحظة تسليم'),
                   ),
-                ],
               ],
             ),
           ),
@@ -1085,127 +1316,247 @@ class _HomeShellState extends State<HomeShell> {
     );
   }
 
-  Widget _buildAdminTab() {
+  Widget _buildAdminCommandScreen() {
     final keyConfigured = _supabaseAnonKey.isNotEmpty ? 'Yes' : 'No';
-    final ticketsCount = _ratingsAndTickets.where((e) => e.isTicket).length;
+    final tickets = _ratingsAndTickets.where((e) => e.isTicket).length;
 
-    return ListView(
-      padding: const EdgeInsets.all(14),
-      children: [
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isWide = constraints.maxWidth >= 720;
+        final sidebarItems = [
+          'لوحة المشرف العام',
+          'أكواد التفعيل والاشتراكات',
+          'تنسيق المرور والبلاغات',
+          'حالة الربط والبيئة',
+        ];
+
+        final content = ListView(
+          padding: const EdgeInsets.all(14),
+          children: [
+            const Text(
+              'الإدارة العامة والتحكم الشامل',
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+                color: MasarAlmahraApp.gold,
+              ),
+            ),
+            const SizedBox(height: 12),
+            GridView.count(
+              crossAxisCount: isWide ? 4 : 2,
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              mainAxisSpacing: 10,
+              crossAxisSpacing: 10,
+              childAspectRatio: 1.45,
               children: [
-                const Text(
-                  'حالة الربط والبيئة',
-                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                _KpiCard(
+                  title: 'السائقين النشطين',
+                  value: '142',
+                  icon: Icons.verified_user,
+                  color: MasarAlmahraApp.emerald,
                 ),
-                const SizedBox(height: 8),
-                Text('Supabase URL: $_supabaseUrl'),
-                Text('Anon Key configured: $keyConfigured'),
-                const Text(
-                  'تسجيل الدخول: بدون بريد إلكتروني (رقم الجوال/الهوية)',
+                _KpiCard(
+                  title: 'أكواد التفعيل',
+                  value: '84 / 120',
+                  icon: Icons.vpn_key,
+                  color: MasarAlmahraApp.gold,
                 ),
-                const SizedBox(height: 6),
-                Text(
-                  'تذاكر المراجعة الخاصة: $ticketsCount | تنبيهات SOS: ${_sosLogs.length}',
+                _KpiCard(
+                  title: 'بانتظار المرور',
+                  value: '18',
+                  icon: Icons.local_police,
+                  color: Colors.orangeAccent,
+                ),
+                _KpiCard(
+                  title: 'بلاغات SOS وتذاكر',
+                  value: '${_sosLogs.length + tickets}',
+                  icon: Icons.emergency_share,
+                  color: Colors.redAccent,
                 ),
               ],
             ),
-          ),
-        ),
-        const SizedBox(height: 10),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            const SizedBox(height: 12),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text(
+                          'مراجعة السائقين وإصدار الأكواد',
+                          style: TextStyle(fontWeight: FontWeight.bold),
+                        ),
+                        FilledButton.tonalIcon(
+                          onPressed: _openVerificationSheet,
+                          icon: const Icon(Icons.add, size: 18),
+                          label: const Text('إصدار كود'),
+                        ),
+                      ],
+                    ),
+                    const Divider(),
+                    ...List.generate(_driverCodes.length, (i) {
+                      final d = _driverCodes[i];
+                      final active = d.state == 'مفعل';
+                      return ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: Text('${d.driver} (${d.code})'),
+                        subtitle: Text(
+                          '${d.ref} • ${d.traffic} • متبقي ${d.daysLeft} يوم',
+                        ),
+                        trailing: FilledButton(
+                          onPressed: () {
+                            setState(() {
+                              d.state = active ? 'pending_traffic' : 'مفعل';
+                              _saveCheckpoint();
+                            });
+                          },
+                          child: Text(active ? 'مفعل' : 'تفعيل RPC'),
+                        ),
+                      );
+                    }),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const Text(
-                      'بوابة أكواد التفعيل والتحقق المروري',
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 14,
-                      ),
+                      'حالة الربط والبيئة',
+                      style: TextStyle(fontWeight: FontWeight.bold),
                     ),
-                    TextButton.icon(
-                      onPressed: _openNewDriverRequestDialog,
-                      icon: const Icon(Icons.person_add, size: 18),
-                      label: const Text('طلب جديد'),
+                    const SizedBox(height: 6),
+                    Text('Supabase URL: $_supabaseUrl'),
+                    Text('Anon Key configured: $keyConfigured'),
+                    const Text('تسجيل الدخول: بدون بريد إلكتروني'),
+                    const SizedBox(height: 8),
+                    const Text(
+                      'ورشة أبوعلي الرقمية — المهرة | الدعم: 771266717',
+                      style: TextStyle(color: MasarAlmahraApp.gold),
                     ),
                   ],
                 ),
-                const SizedBox(height: 8),
-                ...List.generate(_driverCodes.length, (i) {
-                  final d = _driverCodes[i];
-                  final isActive = d.state == 'مفعل';
-                  return ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text('${d.driver} (${d.code})'),
-                    subtitle: Text(
-                      '${d.ref} • ${d.traffic} • متبقي ${d.daysLeft} يوم',
-                    ),
-                    trailing: TextButton(
-                      onPressed: () {
-                        setState(() {
-                          d.state = isActive ? 'pending_traffic' : 'مفعل';
-                          _saveCheckpoint();
-                        });
-                      },
-                      child: Text(isActive ? 'مفعل' : 'تفعيل RPC'),
-                    ),
-                  );
-                }),
-              ],
-            ),
-          ),
-        ),
-        if (_sosLogs.isNotEmpty) ...[
-          const SizedBox(height: 10),
-          Card(
-            color: Colors.red.shade50,
-            child: Padding(
-              padding: const EdgeInsets.all(14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'سجل طوارئ SOS العاجل',
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      color: Colors.red,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  ..._sosLogs.map((log) => Text('• $log')),
-                ],
               ),
             ),
-          ),
-        ],
-        const SizedBox(height: 10),
-        const Card(
-          child: Padding(
-            padding: EdgeInsets.all(14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'ورشة أبوعلي الرقمية — المهرة',
-                  style: TextStyle(fontWeight: FontWeight.bold),
+          ],
+        );
+
+        if (!isWide) return content;
+
+        return Row(
+          children: [
+            SizedBox(
+              width: 230,
+              child: Container(
+                color: MasarAlmahraApp.cardDark,
+                child: ListView.builder(
+                  itemCount: sidebarItems.length,
+                  itemBuilder: (ctx, idx) => ListTile(
+                    selected: _adminSection == idx,
+                    leading: const Icon(Icons.dashboard_customize),
+                    title: Text(sidebarItems[idx]),
+                    onTap: () => setState(() => _adminSection = idx),
+                  ),
                 ),
-                SizedBox(height: 4),
-                Text('الدعم الفني: 771266717'),
-              ],
+              ),
             ),
-          ),
-        ),
-      ],
+            Expanded(child: content),
+          ],
+        );
+      },
     );
   }
+}
+
+class _KpiCard extends StatelessWidget {
+  const _KpiCard({
+    required this.title,
+    required this.value,
+    required this.icon,
+    required this.color,
+  });
+
+  final String title;
+  final String value;
+  final IconData icon;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Flexible(
+                  child: Text(
+                    title,
+                    style: const TextStyle(fontSize: 12, color: Colors.white70),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                Icon(icon, color: color, size: 18),
+              ],
+            ),
+            Text(
+              value,
+              style: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+                color: color,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _GridMapPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = const Color(0xFF1B433B)
+      ..strokeWidth = 1;
+
+    const step = 28.0;
+    for (double x = 0; x < size.width; x += step) {
+      canvas.drawLine(Offset(x, 0), Offset(x, size.height), paint);
+    }
+    for (double y = 0; y < size.height; y += step) {
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), paint);
+    }
+
+    final roadPaint = Paint()
+      ..color = const Color(0xFF0FA37F)
+      ..strokeWidth = 3
+      ..style = PaintingStyle.stroke;
+
+    final path = Path()
+      ..moveTo(size.width * 0.15, size.height * 0.8)
+      ..quadraticBezierTo(
+        size.width * 0.5,
+        size.height * 0.25,
+        size.width * 0.85,
+        size.height * 0.65,
+      );
+    canvas.drawPath(path, roadPaint);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
