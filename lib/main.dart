@@ -37,6 +37,80 @@ class MasarAlmahraApp extends StatelessWidget {
   }
 }
 
+class SoumRequest {
+  SoumRequest({
+    required this.id,
+    required this.from,
+    required this.to,
+    required this.price,
+    required this.bids,
+    required this.status,
+    required this.pin,
+    required this.activeTrip,
+    required this.rated,
+  });
+
+  final String id;
+  final String from;
+  final String to;
+  int price;
+  int bids;
+  String status;
+  String pin;
+  bool activeTrip;
+  bool rated;
+}
+
+class ReportItem {
+  ReportItem({
+    required this.title,
+    required this.type,
+    required this.location,
+    required this.status,
+    required this.deliveryNote,
+  });
+
+  final String title;
+  final String type;
+  final String location;
+  String status;
+  String deliveryNote;
+}
+
+class DriverCodeItem {
+  DriverCodeItem({
+    required this.ref,
+    required this.driver,
+    required this.code,
+    required this.traffic,
+    required this.state,
+    required this.daysLeft,
+  });
+
+  final String ref;
+  final String driver;
+  final String code;
+  final String traffic;
+  String state;
+  final int daysLeft;
+}
+
+class RatingTicketItem {
+  RatingTicketItem({
+    required this.tripId,
+    required this.stars,
+    required this.chips,
+    required this.note,
+    required this.isTicket,
+  });
+
+  final String tripId;
+  final int stars;
+  final String chips;
+  final String note;
+  final bool isTicket;
+}
+
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key});
 
@@ -59,40 +133,40 @@ class _HomeShellState extends State<HomeShell> {
   bool _isDriverMode = false;
   bool _lastCheckpointDriverMode = false;
 
-  final _soumRequests = >[
-    {
-      'id': 'SM-101',
-      'from': 'الغيضة - السوق المركزي',
-      'to': 'ميناء نشطون',
-      'price': 4500,
-      'bids': 3,
-      'status': 'تم اعتماد السوم',
-      'pin': '4821',
-      'activeTrip': true,
-      'rated': false,
-    },
-    {
-      'id': 'SM-102',
-      'from': 'قشن',
-      'to': 'الغيضة - المستشفى',
-      'price': 7000,
-      'bids': 2,
-      'status': 'مفتوح للعروض',
-      'pin': '',
-      'activeTrip': false,
-      'rated': false,
-    },
-    {
-      'id': 'SM-105',
-      'from': 'الجحي',
-      'to': 'نقطة الوديان',
-      'price': 2000,
-      'bids': 2,
-      'status': 'مفتوح للعروض',
-      'pin': '',
-      'activeTrip': false,
-      'rated': false,
-    },
+  final List<SoumRequest> _soumRequests = [
+    SoumRequest(
+      id: 'SM-101',
+      from: 'الغيضة - السوق المركزي',
+      to: 'ميناء نشطون',
+      price: 4500,
+      bids: 3,
+      status: 'تم اعتماد السوم',
+      pin: '4821',
+      activeTrip: true,
+      rated: false,
+    ),
+    SoumRequest(
+      id: 'SM-102',
+      from: 'قشن',
+      to: 'الغيضة - المستشفى',
+      price: 7000,
+      bids: 2,
+      status: 'مفتوح للعروض',
+      pin: '',
+      activeTrip: false,
+      rated: false,
+    ),
+    SoumRequest(
+      id: 'SM-105',
+      from: 'الجحي',
+      to: 'نقطة الوديان',
+      price: 2000,
+      bids: 2,
+      status: 'مفتوح للعروض',
+      pin: '',
+      activeTrip: false,
+      rated: false,
+    ),
   ];
 
   final List<String> _cities = const [
@@ -110,57 +184,57 @@ class _HomeShellState extends State<HomeShell> {
   int _seats = 2;
   String? _bookingMessage;
 
-  final _reports = >[
-    {
-      'title': 'تليفون ردمي',
-      'type': 'مفقودات',
-      'location': 'المهرة',
-      'status': 'نشط',
-      'deliveryNote': '',
-    },
-    {
-      'title': 'تجمع مياه سيول خفيف على المنعطف',
-      'type': 'طوارئ الطرق',
-      'location': 'طريق الغيضة - حصوين',
-      'status': 'تنبيه',
-      'deliveryNote': '',
-    },
-    {
-      'title': 'حقيبة سفر صغيرة قرب محطة الانطلاق',
-      'type': 'مفقودات',
-      'location': 'الغيضة',
-      'status': 'متابعة',
-      'deliveryNote': 'تم التسليم في نقطة الاستلام المعتمدة',
-    },
-    {
-      'title': 'مطعم ومخبز الساحل - متاح حتى منتصف الليل',
-      'type': 'خدمات',
-      'location': 'شارع المطار، الغيضة',
-      'status': 'نشط',
-      'deliveryNote': '',
-    },
+  final List<ReportItem> _reports = [
+    ReportItem(
+      title: 'تليفون ردمي',
+      type: 'مفقودات',
+      location: 'المهرة',
+      status: 'نشط',
+      deliveryNote: '',
+    ),
+    ReportItem(
+      title: 'تجمع مياه سيول خفيف على المنعطف',
+      type: 'طوارئ الطرق',
+      location: 'طريق الغيضة - حصوين',
+      status: 'تنبيه',
+      deliveryNote: '',
+    ),
+    ReportItem(
+      title: 'حقيبة سفر صغيرة قرب محطة الانطلاق',
+      type: 'مفقودات',
+      location: 'الغيضة',
+      status: 'متابعة',
+      deliveryNote: 'تم التسليم في نقطة الاستلام المعتمدة',
+    ),
+    ReportItem(
+      title: 'مطعم ومخبز الساحل - متاح حتى منتصف الليل',
+      type: 'خدمات',
+      location: 'شارع المطار، الغيضة',
+      status: 'نشط',
+      deliveryNote: '',
+    ),
   ];
 
-  final _driverCodes = >[
-    {
-      'ref': 'DRV-1001',
-      'driver': 'سالم بن مبارك',
-      'code': 'MHR-8492',
-      'traffic': 'مطابق لبيانات المرور',
-      'state': 'مفعل',
-      'daysLeft': 18,
-    },
-    {
-      'ref': 'DRV-1002',
-      'driver': 'عوض سعيد',
-      'code': 'MHR-3105',
-      'traffic': 'بانتظار مراجعة الضمان',
-      'state': 'pending_alt_review',
-      'daysLeft': 3,
-    },
+  final List<DriverCodeItem> _driverCodes = [
+    DriverCodeItem(
+      ref: 'DRV-1001',
+      driver: 'سالم بن مبارك',
+      code: 'MHR-8492',
+      traffic: 'مطابق لبيانات المرور',
+      state: 'مفعل',
+      daysLeft: 18,
+    ),
+    DriverCodeItem(
+      ref: 'DRV-1002',
+      driver: 'عوض سعيد',
+      code: 'MHR-3105',
+      traffic: 'بانتظار مراجعة الضمان',
+      state: 'pending_alt_review',
+      daysLeft: 3,
+    ),
   ];
 
-  final List> _ratingsAndTickets = [];
+  final List<RatingTicketItem> _ratingsAndTickets = [];
   final List<String> _sosLogs = [];
 
   final List<String> _dhikrList = const [
@@ -271,17 +345,20 @@ class _HomeShellState extends State<HomeShell> {
 
               setState(() {
                 final newId = 'SM-${106 + _soumRequests.length}';
-                _soumRequests.insert(0, {
-                  'id': newId,
-                  'from': from,
-                  'to': to,
-                  'price': price,
-                  'bids': 0,
-                  'status': 'مفتوح للعروض',
-                  'pin': '',
-                  'activeTrip': false,
-                  'rated': false,
-                });
+                _soumRequests.insert(
+                  0,
+                  SoumRequest(
+                    id: newId,
+                    from: from,
+                    to: to,
+                    price: price,
+                    bids: 0,
+                    status: 'مفتوح للعروض',
+                    pin: '',
+                    activeTrip: false,
+                    rated: false,
+                  ),
+                );
                 _saveCheckpoint();
               });
               Navigator.pop(ctx);
@@ -311,7 +388,7 @@ class _HomeShellState extends State<HomeShell> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (context, setModalState) => AlertDialog(
-          title: Text('تقييم الرحلة ${trip['id']}'),
+          title: Text('تقييم الرحلة ${trip.id}'),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -385,14 +462,17 @@ class _HomeShellState extends State<HomeShell> {
             FilledButton(
               onPressed: () {
                 setState(() {
-                  _soumRequests[index]['rated'] = true;
-                  _ratingsAndTickets.insert(0, {
-                    'tripId': trip['id'],
-                    'stars': stars,
-                    'chips': selectedChips.join('، '),
-                    'note': noteController.text.trim(),
-                    'isTicket': isSafetyComplaint || stars <= 2,
-                  });
+                  trip.rated = true;
+                  _ratingsAndTickets.insert(
+                    0,
+                    RatingTicketItem(
+                      tripId: trip.id,
+                      stars: stars,
+                      chips: selectedChips.join('، '),
+                      note: noteController.text.trim(),
+                      isTicket: isSafetyComplaint || stars <= 2,
+                    ),
+                  );
                   _saveCheckpoint();
                 });
                 Navigator.pop(ctx);
@@ -463,13 +543,16 @@ class _HomeShellState extends State<HomeShell> {
               onPressed: () {
                 if (titleController.text.trim().isEmpty) return;
                 setState(() {
-                  _reports.insert(0, {
-                    'title': titleController.text.trim(),
-                    'type': type,
-                    'location': locationController.text.trim(),
-                    'status': type == 'طوارئ الطرق' ? 'تنبيه' : 'نشط',
-                    'deliveryNote': '',
-                  });
+                  _reports.insert(
+                    0,
+                    ReportItem(
+                      title: titleController.text.trim(),
+                      type: type,
+                      location: locationController.text.trim(),
+                      status: type == 'طوارئ الطرق' ? 'تنبيه' : 'نشط',
+                      deliveryNote: '',
+                    ),
+                  );
                   _saveCheckpoint();
                 });
                 Navigator.pop(ctx);
@@ -484,9 +567,7 @@ class _HomeShellState extends State<HomeShell> {
   }
 
   void _openDeliveryNoteDialog(int index) {
-    final controller = TextEditingController(
-      text: (_reports[index]['deliveryNote'] as String?) ?? '',
-    );
+    final controller = TextEditingController(text: _reports[index].deliveryNote);
 
     showDialog(
       context: context,
@@ -508,8 +589,8 @@ class _HomeShellState extends State<HomeShell> {
           FilledButton(
             onPressed: () {
               setState(() {
-                _reports[index]['deliveryNote'] = controller.text.trim();
-                _reports[index]['status'] = 'تم التسليم';
+                _reports[index].deliveryNote = controller.text.trim();
+                _reports[index].status = 'تم التسليم';
                 _saveCheckpoint();
               });
               Navigator.pop(ctx);
@@ -561,18 +642,21 @@ class _HomeShellState extends State<HomeShell> {
                 if (nameController.text.trim().isEmpty) return;
                 final refId = 'DRV-${1003 + _driverCodes.length}';
                 setState(() {
-                  _driverCodes.insert(0, {
-                    'ref': refId,
-                    'driver': nameController.text.trim(),
-                    'code': 'MHR-${4000 + _driverCodes.length}',
-                    'traffic': hasTrafficApproval
-                        ? 'بانتظار مطابقة المرور'
-                        : 'بانتظار مراجعة الضمان البديل',
-                    'state': hasTrafficApproval
-                        ? 'pending_traffic'
-                        : 'pending_alt_review',
-                    'daysLeft': 30,
-                  });
+                  _driverCodes.insert(
+                    0,
+                    DriverCodeItem(
+                      ref: refId,
+                      driver: nameController.text.trim(),
+                      code: 'MHR-${4000 + _driverCodes.length}',
+                      traffic: hasTrafficApproval
+                          ? 'بانتظار مطابقة المرور'
+                          : 'بانتظار مراجعة الضمان البديل',
+                      state: hasTrafficApproval
+                          ? 'pending_traffic'
+                          : 'pending_alt_review',
+                      daysLeft: 30,
+                    ),
+                  );
                   _saveCheckpoint();
                 });
                 Navigator.pop(ctx);
@@ -760,8 +844,7 @@ class _HomeShellState extends State<HomeShell> {
         const SizedBox(height: 12),
         ...List.generate(_soumRequests.length, (i) {
           final item = _soumRequests[i];
-          final hasPin = (item['pin'] as String).isNotEmpty;
-          final rated = item['rated'] as bool;
+          final hasPin = item.pin.isNotEmpty;
 
           return Card(
             margin: const EdgeInsets.only(bottom: 12),
@@ -774,11 +857,11 @@ class _HomeShellState extends State<HomeShell> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        '${item['id']} • ${item['status']}',
+                        '${item.id} • ${item.status}',
                         style: const TextStyle(fontWeight: FontWeight.bold),
                       ),
                       Text(
-                        '${item['price']} ر.ي',
+                        '${item.price} ر.ي',
                         style: const TextStyle(
                           fontWeight: FontWeight.bold,
                           color: Color(0xFF00695C),
@@ -788,13 +871,13 @@ class _HomeShellState extends State<HomeShell> {
                     ],
                   ),
                   const SizedBox(height: 6),
-                  Text('من: ${item['from']}'),
-                  Text('إلى: ${item['to']}'),
+                  Text('من: ${item.from}'),
+                  Text('إلى: ${item.to}'),
                   if (hasPin)
                     Padding(
                       padding: const EdgeInsets.only(top: 6),
                       child: Text(
-                        'PIN الرحلة المعتمد: ${item['pin']}',
+                        'PIN الرحلة المعتمد: ${item.pin}',
                         style: const TextStyle(
                           color: Color(0xFF00695C),
                           fontWeight: FontWeight.w600,
@@ -805,15 +888,15 @@ class _HomeShellState extends State<HomeShell> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text('العروض: ${item['bids']}'),
+                      Text('العروض: ${item.bids}'),
                       Wrap(
                         spacing: 8,
                         children: [
                           OutlinedButton(
                             onPressed: () {
                               setState(() {
-                                item['price'] = (item['price'] as int) + 500;
-                                item['bids'] = (item['bids'] as int) + 1;
+                                item.price += 500;
+                                item.bids += 1;
                                 _saveCheckpoint();
                               });
                             },
@@ -823,9 +906,9 @@ class _HomeShellState extends State<HomeShell> {
                             FilledButton(
                               onPressed: () {
                                 setState(() {
-                                  item['status'] = 'تم اعتماد السوم';
-                                  item['pin'] = '${4100 + i * 73}';
-                                  item['activeTrip'] = true;
+                                  item.status = 'تم اعتماد السوم';
+                                  item.pin = '${4100 + i * 73}';
+                                  item.activeTrip = true;
                                   _saveCheckpoint();
                                 });
                                 _showSnack(
@@ -834,7 +917,7 @@ class _HomeShellState extends State<HomeShell> {
                               },
                               child: const Text('اعتماد'),
                             )
-                          else if (!rated)
+                          else if (!item.rated)
                             FilledButton.tonal(
                               onPressed: () => _openRatingDialog(i),
                               child: const Text('تقييم الرحلة'),
@@ -946,8 +1029,7 @@ class _HomeShellState extends State<HomeShell> {
       itemCount: _reports.length,
       itemBuilder: (context, i) {
         final item = _reports[i];
-        final isLost = item['type'] == 'مفقودات';
-        final note = (item['deliveryNote'] as String?) ?? '';
+        final isLost = item.type == 'مفقودات';
 
         return Card(
           margin: const EdgeInsets.only(bottom: 10),
@@ -963,21 +1045,21 @@ class _HomeShellState extends State<HomeShell> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            item['title'] as String,
+                            item.title,
                             style: const TextStyle(fontWeight: FontWeight.bold),
                           ),
                           const SizedBox(height: 4),
-                          Text('${item['type']} • ${item['location']}'),
+                          Text('${item.type} • ${item.location}'),
                         ],
                       ),
                     ),
-                    Chip(label: Text(item['status'] as String)),
+                    Chip(label: Text(item.status)),
                   ],
                 ),
-                if (note.isNotEmpty) ...[
+                if (item.deliveryNote.isNotEmpty) ...[
                   const SizedBox(height: 6),
                   Text(
-                    'ملاحظة التسليم: $note',
+                    'ملاحظة التسليم: ${item.deliveryNote}',
                     style: const TextStyle(
                       fontSize: 12,
                       color: Color(0xFF00695C),
@@ -1005,8 +1087,7 @@ class _HomeShellState extends State<HomeShell> {
 
   Widget _buildAdminTab() {
     final keyConfigured = _supabaseAnonKey.isNotEmpty ? 'Yes' : 'No';
-    final ticketsCount =
-        _ratingsAndTickets.where((e) => e['isTicket'] == true).length;
+    final ticketsCount = _ratingsAndTickets.where((e) => e.isTicket).length;
 
     return ListView(
       padding: const EdgeInsets.all(14),
@@ -1062,18 +1143,17 @@ class _HomeShellState extends State<HomeShell> {
                 const SizedBox(height: 8),
                 ...List.generate(_driverCodes.length, (i) {
                   final d = _driverCodes[i];
-                  final isActive = d['state'] == 'مفعل';
+                  final isActive = d.state == 'مفعل';
                   return ListTile(
                     contentPadding: EdgeInsets.zero,
-                    title: Text('${d['driver']} (${d['code']})'),
+                    title: Text('${d.driver} (${d.code})'),
                     subtitle: Text(
-                      '${d['ref']} • ${d['traffic']} • متبقي ${d['daysLeft']} يوم',
+                      '${d.ref} • ${d.traffic} • متبقي ${d.daysLeft} يوم',
                     ),
                     trailing: TextButton(
                       onPressed: () {
                         setState(() {
-                          d['state'] =
-                              isActive ? 'pending_traffic' : 'مفعل';
+                          d.state = isActive ? 'pending_traffic' : 'مفعل';
                           _saveCheckpoint();
                         });
                       },
