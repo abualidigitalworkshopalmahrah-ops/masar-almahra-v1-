@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
 import 'package:flutter/material.dart';
 
 void main() {
@@ -86,84 +88,153 @@ class _SplashScreenState extends State<SplashScreen> {
     return Scaffold(
       backgroundColor: MasarAlmahraApp.bgDark,
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const SizedBox(height: 16),
-              Column(
-                children: [
-                  Container(
-                    width: 112,
-                    height: 112,
-                    decoration: BoxDecoration(
-                      color: MasarAlmahraApp.cardDark,
-                      borderRadius: BorderRadius.circular(28),
-                      border: Border.all(color: MasarAlmahraApp.gold, width: 1.5),
+        child: SizedBox(
+          width: double.infinity,
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 460),
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    const SizedBox(height: 16),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        Container(
+                          width: 112,
+                          height: 112,
+                          decoration: BoxDecoration(
+                            color: MasarAlmahraApp.cardDark,
+                            borderRadius: BorderRadius.circular(28),
+                            border: Border.all(
+                              color: MasarAlmahraApp.gold,
+                              width: 1.5,
+                            ),
+                          ),
+                          child: const Icon(
+                            Icons.alt_route,
+                            size: 56,
+                            color: MasarAlmahraApp.emerald,
+                          ),
+                        ),
+                        const SizedBox(height: 20),
+                        const Text(
+                          'مسار المهرة',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 30,
+                            fontWeight: FontWeight.bold,
+                            color: MasarAlmahraApp.gold,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        const Text(
+                          'Masar Al Mahra',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(fontSize: 15, color: Colors.white70),
+                        ),
+                        const SizedBox(height: 14),
+                        const Text(
+                          'طريقك آمن وسومك أوضح',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(fontSize: 16, color: Colors.white),
+                        ),
+                      ],
                     ),
-                    child: const Icon(
-                      Icons.alt_route,
-                      size: 56,
-                      color: MasarAlmahraApp.emerald,
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        const SizedBox(
+                          width: 32,
+                          height: 32,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 3,
+                            color: MasarAlmahraApp.gold,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        const Text(
+                          'جاري التحميل بأمان...',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: Colors.white70, fontSize: 13),
+                        ),
+                        const SizedBox(height: 4),
+                        const Text(
+                          'مكتب رحاب طيبة بالتنسيق مع إدارة المرور',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: Colors.white54, fontSize: 11),
+                        ),
+                        TextButton(
+                          onPressed: () {
+                            Navigator.of(context).pushReplacement(
+                              MaterialPageRoute(builder: (_) => const HomeShell()),
+                            );
+                          },
+                          child: const Text('دخول مباشر'),
+                        ),
+                      ],
                     ),
-                  ),
-                  const SizedBox(height: 20),
-                  const Text(
-                    'مسار المهرة',
-                    style: TextStyle(
-                      fontSize: 30,
-                      fontWeight: FontWeight.bold,
-                      color: MasarAlmahraApp.gold,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  const Text(
-                    'Masar Al Mahra',
-                    style: TextStyle(fontSize: 15, color: Colors.white70),
-                  ),
-                  const SizedBox(height: 14),
-                  const Text(
-                    'طريقك آمن وسومك أوضح',
-                    style: TextStyle(fontSize: 16, color: Colors.white),
-                  ),
-                ],
+                  ],
+                ),
               ),
-              Column(
-                children: [
-                  const SizedBox(
-                    width: 28,
-                    height: 28,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2.5,
-                      color: MasarAlmahraApp.gold,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  const Text(
-                    'جاري التحميل بأمان...',
-                    style: TextStyle(color: Colors.white70, fontSize: 13),
-                  ),
-                  const SizedBox(height: 4),
-                  const Text(
-                    'شراكة وتنسيق مع الإدارة والمرور',
-                    style: TextStyle(color: Colors.white54, fontSize: 11),
-                  ),
-                  TextButton(
-                    onPressed: () {
-                      Navigator.of(context).pushReplacement(
-                        MaterialPageRoute(builder: (_) => const HomeShell()),
-                      );
-                    },
-                    child: const Text('دخول مباشر'),
-                  ),
-                ],
-              ),
-            ],
+            ),
           ),
         ),
       ),
     );
+  }
+}
+
+class SupabaseBridge {
+  SupabaseBridge({required this.url, required this.anonKey});
+
+  final String url;
+  final String anonKey;
+
+  bool get isConfigured => url.isNotEmpty && anonKey.isNotEmpty;
+
+  Future<bool> insertRow(String table, Map<String, dynamic> body) async {
+    if (!isConfigured) return false;
+    final client = HttpClient();
+    try {
+      final uri = Uri.parse('$url/rest/v1/$table');
+      final req = await client.postUrl(uri);
+      req.headers.set('apikey', anonKey);
+      req.headers.set('Authorization', 'Bearer $anonKey');
+      req.headers.set('Content-Type', 'application/json');
+      req.headers.set('Prefer', 'return=minimal');
+      req.add(utf8.encode(jsonEncode(body)));
+      final res = await req.close().timeout(const Duration(seconds: 8));
+      await res.drain<void>();
+      return res.statusCode >= 200 && res.statusCode < 300;
+    } catch (_) {
+      return false;
+    } finally {
+      client.close(force: true);
+    }
+  }
+
+  Future<bool> callRpc(String fnName, Map<String, dynamic> params) async {
+    if (!isConfigured) return false;
+    final client = HttpClient();
+    try {
+      final uri = Uri.parse('$url/rest/v1/rpc/$fnName');
+      final req = await client.postUrl(uri);
+      req.headers.set('apikey', anonKey);
+      req.headers.set('Authorization', 'Bearer $anonKey');
+      req.headers.set('Content-Type', 'application/json');
+      req.add(utf8.encode(jsonEncode(params)));
+      final res = await req.close().timeout(const Duration(seconds: 8));
+      await res.drain<void>();
+      return res.statusCode >= 200 && res.statusCode < 300;
+    } catch (_) {
+      return false;
+    } finally {
+      client.close(force: true);
+    }
   }
 }
 
@@ -215,6 +286,7 @@ class ReportItem {
 
 class DriverCodeItem {
   DriverCodeItem({
+    this.id,
     required this.ref,
     required this.driver,
     required this.code,
@@ -223,6 +295,7 @@ class DriverCodeItem {
     required this.daysLeft,
   });
 
+  final String? id;
   final String ref;
   final String driver;
   final String code;
@@ -264,6 +337,11 @@ class _HomeShellState extends State<HomeShell> {
     defaultValue: '',
   );
 
+  late final SupabaseBridge _bridge = SupabaseBridge(
+    url: _supabaseUrl,
+    anonKey: _supabaseAnonKey,
+  );
+
   int _selectedTab = 0;
   int _lastCheckpointTab = 0;
   bool _isDriverMode = false;
@@ -272,19 +350,22 @@ class _HomeShellState extends State<HomeShell> {
   bool _dhikrAudioEnabled = true;
   int _proposedSoum = 2500;
   int _adminSection = 0;
+  String _lastSyncStatus = 'جاهز للمزامنة';
+  String _driverActivationCode = '';
+  bool _driverAccountActivated = true;
 
   final List<SoumRequest> _soumRequests = [
     SoumRequest(
       id: 'SM-101',
-      from: 'الغيضة - السوق المركزي',
+      from: 'مكاج الجفاف - الغيضة - المهرة',
       to: 'ميناء نشطون',
       price: 3000,
       bids: 3,
-      status: 'تم قبول السوم',
+      status: 'تم قبول السوم بنجاح!',
       pin: '4821',
       activeTrip: true,
       rated: false,
-      driverName: 'صلاح رشاد السعدي',
+      driverName: 'صلاح السعدي - أخ رشاد السعدي',
       carModel: 'تويوتا كورولا 2018',
       rating: 4.9,
     ),
@@ -292,14 +373,14 @@ class _HomeShellState extends State<HomeShell> {
       id: 'SM-102',
       from: 'قشن',
       to: 'الغيضة - المستشفى',
-      price: 7000,
+      price: 2500,
       bids: 2,
       status: 'مفتوح للعروض',
       pin: '',
       activeTrip: false,
       rated: false,
-      driverName: 'سالم بن مبارك',
-      carModel: 'تويوتا كامري',
+      driverName: 'أحمال • 1045 - المهرة',
+      carModel: 'تويوتا كورولا',
       rating: 4.5,
     ),
     SoumRequest(
@@ -312,8 +393,8 @@ class _HomeShellState extends State<HomeShell> {
       pin: '',
       activeTrip: false,
       rated: false,
-      driverName: 'عوض سعيد',
-      carModel: 'هايلكس غمارتين',
+      driverName: 'أحمال',
+      carModel: 'تويوتا كورولا',
       rating: 4.8,
     ),
   ];
@@ -366,9 +447,9 @@ class _HomeShellState extends State<HomeShell> {
 
   final List<DriverCodeItem> _driverCodes = [
     DriverCodeItem(
-      ref: 'DRV-1001',
+      ref: 'DRV-1045',
       driver: 'صلاح رشاد السعدي',
-      code: 'MHR-8492',
+      code: '0066186',
       traffic: 'معتمد مرورياً (رقم 4082)',
       state: 'مفعل',
       daysLeft: 12,
@@ -377,7 +458,7 @@ class _HomeShellState extends State<HomeShell> {
       ref: 'DRV-1002',
       driver: 'سالم بن حبتور',
       code: 'MHR-3105',
-      traffic: 'بانتظار مراجعة الضمان',
+      traffic: 'معتمد مرورياً',
       state: 'pending_alt_review',
       daysLeft: 3,
     ),
@@ -416,12 +497,24 @@ class _HomeShellState extends State<HomeShell> {
     );
   }
 
-  void _triggerSosAlert() {
+  Future<void> _triggerSosAlert() async {
     final now = TimeOfDay.now().format(context);
     setState(() {
       _sosLogs.insert(0, 'SOS ($now) - بث الموقع للإدارة وبوابة المرور');
       _saveCheckpoint();
     });
+
+    final ok = await _bridge.insertRow('sos_alerts', {
+      'notes': 'تنبيه SOS فوري ($now) من تطبيق مسار المهرة',
+      'resolved': false,
+    });
+    if (mounted) {
+      setState(() {
+        _lastSyncStatus = ok ? 'تم إرسال SOS إلى Supabase' : 'حُفظ SOS محليًا';
+      });
+    }
+
+    if (!mounted) return;
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -433,8 +526,10 @@ class _HomeShellState extends State<HomeShell> {
             Text('تنبيه طوارئ SOS'),
           ],
         ),
-        content: const Text(
-          'تم إرسال بث الموقع الفوري إلى غرفة العمليات والإدارة المرورية.',
+        content: Text(
+          ok
+              ? 'تم إرسال بث الموقع الفوري إلى Supabase وغرفة العمليات.'
+              : 'تم تسجيل التنبيه محليًا (تحقق من الاتصال أو المفتاح لمزامنة السحابة).',
         ),
         actions: [
           FilledButton(
@@ -452,7 +547,7 @@ class _HomeShellState extends State<HomeShell> {
     final phoneCtrl = TextEditingController(text: '+967 71XXXXXXX');
     final carCtrl = TextEditingController(text: 'تويوتا كورولا - 2018');
     final plateCtrl = TextEditingController(text: '8502 / مؤقت المهرة');
-    String guaranteeType = 'ضمانة تجارية معتمدة / كفالة';
+    String guaranteeType = 'ضمانة تجارية معتمدة / كفالة (بديل الرخصة)';
 
     showModalBottomSheet(
       context: context,
@@ -475,7 +570,7 @@ class _HomeShellState extends State<HomeShell> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text(
-                  'تسجيل المرّن والضمانات المعتمدة',
+                  'تسجيل سائق جديد — توثيق مشفر وآمن (KYC)',
                   style: TextStyle(
                     fontSize: 17,
                     fontWeight: FontWeight.bold,
@@ -484,7 +579,7 @@ class _HomeShellState extends State<HomeShell> {
                 ),
                 const SizedBox(height: 4),
                 const Text(
-                  'بدون بريد إلكتروني — مطابقة برقم الجوال والوثائق المرنة',
+                  'التسجيل المعتمد رسميًا لدى إدارة المرور — بدون بريد إلكتروني',
                   style: TextStyle(fontSize: 12, color: Colors.white70),
                 ),
                 const SizedBox(height: 14),
@@ -499,7 +594,7 @@ class _HomeShellState extends State<HomeShell> {
                 TextField(
                   controller: phoneCtrl,
                   decoration: const InputDecoration(
-                    labelText: 'رقم الهاتف (SMS)',
+                    labelText: 'رقم الهاتف (التحقق برمز SMS)',
                     border: OutlineInputBorder(),
                   ),
                 ),
@@ -515,7 +610,7 @@ class _HomeShellState extends State<HomeShell> {
                 TextField(
                   controller: plateCtrl,
                   decoration: const InputDecoration(
-                    labelText: 'رقم اللوحة / الترخيص المؤقت',
+                    labelText: 'رقم لوحة المركبة / الترخيص المؤقت',
                     border: OutlineInputBorder(),
                   ),
                 ),
@@ -523,13 +618,13 @@ class _HomeShellState extends State<HomeShell> {
                 DropdownButtonFormField<String>(
                   value: guaranteeType,
                   decoration: const InputDecoration(
-                    labelText: 'الضمانة البديلة / الوثيقة',
+                    labelText: 'رخصة القيادة / الضمانة البديلة',
                     border: OutlineInputBorder(),
                   ),
                   items: const [
                     DropdownMenuItem(
-                      value: 'ضمانة تجارية معتمدة / كفالة',
-                      child: Text('ضمانة تجارية معتمدة / كفالة'),
+                      value: 'ضمانة تجارية معتمدة / كفالة (بديل الرخصة)',
+                      child: Text('ضمانة تجارية معتمدة / كفالة (بديل الرخصة)'),
                     ),
                     DropdownMenuItem(
                       value: 'رخصة المركبة أو سند جمركي مؤقت',
@@ -543,17 +638,20 @@ class _HomeShellState extends State<HomeShell> {
                 SizedBox(
                   width: double.infinity,
                   child: FilledButton.icon(
-                    onPressed: () {
-                      final refId = 'DRV-${1003 + _driverCodes.length}';
+                    onPressed: () async {
+                      final refId = 'DRV-${1046 + _driverCodes.length}';
+                      final fullName = nameCtrl.text.trim().isEmpty
+                          ? 'سائق جديد'
+                          : nameCtrl.text.trim();
+                      final code = 'MHR-${5000 + _driverCodes.length}';
+
                       setState(() {
                         _driverCodes.insert(
                           0,
                           DriverCodeItem(
                             ref: refId,
-                            driver: nameCtrl.text.trim().isEmpty
-                                ? 'سائق جديد'
-                                : nameCtrl.text.trim(),
-                            code: 'MHR-${5000 + _driverCodes.length}',
+                            driver: fullName,
+                            code: code,
                             traffic: guaranteeType,
                             state: 'pending_alt_review',
                             daysLeft: 30,
@@ -561,11 +659,26 @@ class _HomeShellState extends State<HomeShell> {
                         );
                         _saveCheckpoint();
                       });
-                      Navigator.pop(ctx);
-                      _showSnack('تم إرسال طلب التحقق والضمان ($refId)');
+
+                      final ok = await _bridge.insertRow('drivers', {
+                        'ref_code': refId,
+                        'full_name': fullName,
+                        'plate_number': plateCtrl.text.trim(),
+                        'alt_guarantee_approved': true,
+                        'status': 'pending_alt_review',
+                      });
+                      if (mounted) {
+                        setState(() {
+                          _lastSyncStatus = ok
+                              ? 'تم حفظ طلب السائق في Supabase'
+                              : 'تم حفظ طلب السائق محليًا';
+                        });
+                      }
+                      if (ctx.mounted) Navigator.pop(ctx);
+                      _showSnack('إرسال طلب التحقق الأمني ($refId)');
                     },
                     icon: const Icon(Icons.verified),
-                    label: const Text('إرسال طلب التحقق والضمان'),
+                    label: const Text('إرسال طلب التحقق الأمني'),
                   ),
                 ),
               ],
@@ -661,7 +774,11 @@ class _HomeShellState extends State<HomeShell> {
               child: const Text('إلغاء'),
             ),
             FilledButton(
-              onPressed: () {
+              onPressed: () async {
+                final isTicket = safetyTicket || stars <= 2;
+                final chipsText = selected.join('، ');
+                final noteText = noteCtrl.text.trim();
+
                 setState(() {
                   trip.rated = true;
                   _ratingsAndTickets.insert(
@@ -669,16 +786,34 @@ class _HomeShellState extends State<HomeShell> {
                     RatingTicketItem(
                       tripId: trip.id,
                       stars: stars,
-                      chips: selected.join('، '),
-                      note: noteCtrl.text.trim(),
-                      isTicket: safetyTicket || stars <= 2,
+                      chips: chipsText,
+                      note: noteText,
+                      isTicket: isTicket,
                     ),
                   );
                   _saveCheckpoint();
                 });
-                Navigator.pop(ctx);
+
+                final ok = await _bridge.insertRow('ratings_notes', {
+                  'stars': stars,
+                  'chips': chipsText,
+                  'note': noteText,
+                  'is_ticket': isTicket,
+                  'auto_reply': isTicket
+                      ? 'تم استلام بلاغك رسميًا وتحويله إلى تذكرة مراجعة خاصة.'
+                      : 'شكرًا لتقييمك، تم حفظه في سجل الثقة.',
+                });
+                if (mounted) {
+                  setState(() {
+                    _lastSyncStatus = ok
+                        ? 'تم حفظ التقييم في Supabase'
+                        : 'تم حفظ التقييم محليًا';
+                  });
+                }
+
+                if (ctx.mounted) Navigator.pop(ctx);
                 _showSnack(
-                  safetyTicket || stars <= 2
+                  isTicket
                       ? 'تم تحويل البلاغ إلى تذكرة مراجعة خاصة.'
                       : 'شكرًا لتقييمك! تم حفظه في سجل الثقة.',
                 );
@@ -712,13 +847,29 @@ class _HomeShellState extends State<HomeShell> {
             child: const Text('إلغاء'),
           ),
           FilledButton(
-            onPressed: () {
+            onPressed: () async {
+              final note = ctrl.text.trim();
               setState(() {
-                _reports[index].deliveryNote = ctrl.text.trim();
+                _reports[index].deliveryNote = note;
                 _reports[index].status = 'تم التسليم';
                 _saveCheckpoint();
               });
-              Navigator.pop(ctx);
+
+              final ok = await _bridge.insertRow('lost_items', {
+                'title': _reports[index].title,
+                'location': _reports[index].location,
+                'delivery_note': note,
+                'status': 'delivered',
+              });
+              if (mounted) {
+                setState(() {
+                  _lastSyncStatus = ok
+                      ? 'تمت مزامنة التسليم مع Supabase'
+                      : 'تم حفظ التسليم محليًا';
+                });
+              }
+
+              if (ctx.mounted) Navigator.pop(ctx);
               _showSnack('تم تحديث ملاحظة التسليم');
             },
             child: const Text('حفظ'),
@@ -877,10 +1028,7 @@ class _HomeShellState extends State<HomeShell> {
   }
 
   Widget _buildRiderSoumScreen() {
-    final acceptedTrip = _soumRequests.firstWhere(
-      (e) => e.pin.isNotEmpty,
-      orElse: () => _soumRequests.first,
-    );
+    final acceptedTrip = _soumRequests.first;
 
     return ListView(
       padding: const EdgeInsets.all(14),
@@ -960,11 +1108,11 @@ class _HomeShellState extends State<HomeShell> {
               children: [
                 Row(
                   children: [
-                    const Icon(Icons.graphic_eq, color: MasarAlmahraApp.emerald),
+                    const Icon(Icons.check_circle, color: MasarAlmahraApp.emerald),
                     const SizedBox(width: 8),
                     const Expanded(
                       child: Text(
-                        'صوت الأذكار والتوعية',
+                        'تم قبول السوم بنجاح!',
                         style: TextStyle(
                           fontWeight: FontWeight.bold,
                           color: MasarAlmahraApp.gold,
@@ -977,28 +1125,35 @@ class _HomeShellState extends State<HomeShell> {
                     ),
                   ],
                 ),
+                const SizedBox(height: 6),
                 Text(
-                  _dhikrList[_dhikrIndex],
+                  'صوت الأذكار والتوعية: ${_dhikrList[_dhikrIndex]}',
                   style: const TextStyle(fontSize: 13, color: Colors.white),
                 ),
                 const SizedBox(height: 8),
+                Text(
+                  'السائق: ${acceptedTrip.driverName} • السعر: ${acceptedTrip.price} ر.ي • PIN: ${acceptedTrip.pin}',
+                  style: const TextStyle(fontSize: 12, color: Colors.white70),
+                ),
+                const SizedBox(height: 10),
                 Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(
-                      'PIN الرحلة: ${acceptedTrip.pin.isEmpty ? "4821" : acceptedTrip.pin}',
-                      style: const TextStyle(
-                        color: MasarAlmahraApp.emerald,
-                        fontWeight: FontWeight.bold,
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () => setState(
+                          () => _dhikrIndex =
+                              (_dhikrIndex + 1) % _dhikrList.length,
+                        ),
+                        icon: const Icon(Icons.graphic_eq, size: 18),
+                        label: const Text('ذكر التالي'),
                       ),
                     ),
-                    TextButton.icon(
-                      onPressed: () => setState(
-                        () => _dhikrIndex =
-                            (_dhikrIndex + 1) % _dhikrList.length,
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: FilledButton(
+                        onPressed: () => _showSnack('تم بدء الرحلة بأمان'),
+                        child: const Text('بدء الرحلة'),
                       ),
-                      icon: const Icon(Icons.refresh, size: 18),
-                      label: const Text('ذكر التالي'),
                     ),
                   ],
                 ),
@@ -1046,7 +1201,7 @@ class _HomeShellState extends State<HomeShell> {
                       onPressed: () {
                         setState(() {
                           item.pin = '${4100 + i * 73}';
-                          item.status = 'تم قبول السوم';
+                          item.status = 'تم قبول السوم بنجاح!';
                           item.activeTrip = true;
                           _saveCheckpoint();
                         });
@@ -1097,8 +1252,71 @@ class _HomeShellState extends State<HomeShell> {
               'باقي ${activeDriver.daysLeft} يومًا • كود التفعيل: ${activeDriver.code}',
             ),
             trailing: FilledButton.tonal(
-              onPressed: () => setState(() => _selectedTab = 3),
-              child: const Text('الإدارة'),
+              onPressed: _openVerificationSheet,
+              child: const Text('تسجيل سائق'),
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'حالة الطلب والاعتماد الأمني (DRV-1045)',
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: MasarAlmahraApp.gold,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                const Text('• الطلب مرسل — مطابقة وثائق المرور ✓'),
+                const Text('• الفحص الجنائي / الأمني — معتمد ✓'),
+                const SizedBox(height: 10),
+                TextField(
+                  onChanged: (v) => _driverActivationCode = v.trim(),
+                  decoration: const InputDecoration(
+                    labelText: 'أدخل كود التفعيل (الصادر من الإدارة)',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    onPressed: () async {
+                      final code = _driverActivationCode.isEmpty
+                          ? activeDriver.code
+                          : _driverActivationCode;
+                      setState(() {
+                        _driverAccountActivated = true;
+                        _driverOnline = true;
+                        _saveCheckpoint();
+                      });
+                      final ok = await _bridge.callRpc(
+                        'activate_driver_with_code',
+                        {'p_code': code},
+                      );
+                      if (mounted) {
+                        setState(() {
+                          _lastSyncStatus = ok
+                              ? 'تم تفعيل الحساب عبر RPC'
+                              : 'تم تفعيل الحساب محليًا';
+                        });
+                      }
+                      _showSnack(
+                        _driverAccountActivated
+                            ? 'تم تفعيل الحساب والبدء ($code)'
+                            : 'بانتظار الكود',
+                      );
+                    },
+                    icon: const Icon(Icons.lock_open),
+                    label: const Text('تفعيل الحساب والبدء'),
+                  ),
+                ),
+              ],
             ),
           ),
         ),
@@ -1325,9 +1543,13 @@ class _HomeShellState extends State<HomeShell> {
         final isWide = constraints.maxWidth >= 720;
         final sidebarItems = [
           'لوحة المشرف العام',
-          'أكواد التفعيل والاشتراكات',
-          'تنسيق المرور والبلاغات',
-          'حالة الربط والبيئة',
+          'توليد أكواد التفعيل',
+          'إدارة السائقين والاشتراكات',
+          'تنسيق بوابات المرور',
+          'الرحلات والسوم المباشر',
+          'المفقودات والشكاوى',
+          'إعلانات وعروض المطاعم',
+          'الحسابات والمالية',
         ];
 
         final content = ListView(
@@ -1357,25 +1579,27 @@ class _HomeShellState extends State<HomeShell> {
                   color: MasarAlmahraApp.emerald,
                 ),
                 _KpiCard(
-                  title: 'أكواد التفعيل',
+                  title: 'أكواد التفعيل والاشتراكات',
                   value: '84 / 120',
                   icon: Icons.vpn_key,
                   color: MasarAlmahraApp.gold,
                 ),
                 _KpiCard(
-                  title: 'بانتظار المرور',
+                  title: 'طلبات بانتظار اعتماد المرور',
                   value: '18',
                   icon: Icons.local_police,
                   color: Colors.orangeAccent,
                 ),
                 _KpiCard(
-                  title: 'بلاغات SOS وتذاكر',
-                  value: '${_sosLogs.length + tickets}',
-                  icon: Icons.emergency_share,
-                  color: Colors.redAccent,
+                  title: 'إعلانات وعروض التجار',
+                  value: '32 متجرًا',
+                  icon: Icons.storefront,
+                  color: Colors.lightBlueAccent,
                 ),
               ],
             ),
+            const SizedBox(height: 12),
+            _buildMapCard(showSos: false),
             const SizedBox(height: 12),
             Card(
               child: Padding(
@@ -1393,7 +1617,7 @@ class _HomeShellState extends State<HomeShell> {
                         FilledButton.tonalIcon(
                           onPressed: _openVerificationSheet,
                           icon: const Icon(Icons.add, size: 18),
-                          label: const Text('إصدار كود'),
+                          label: const Text('إصدار كود تفعيل'),
                         ),
                       ],
                     ),
@@ -1408,11 +1632,26 @@ class _HomeShellState extends State<HomeShell> {
                           '${d.ref} • ${d.traffic} • متبقي ${d.daysLeft} يوم',
                         ),
                         trailing: FilledButton(
-                          onPressed: () {
+                          onPressed: () async {
+                            final nextState =
+                                active ? 'pending_traffic' : 'مفعل';
                             setState(() {
-                              d.state = active ? 'pending_traffic' : 'مفعل';
+                              d.state = nextState;
                               _saveCheckpoint();
                             });
+                            if (!active && d.id != null) {
+                              final ok = await _bridge.callRpc(
+                                'activate_driver_with_code',
+                                {'p_driver_id': d.id, 'p_code': d.code},
+                              );
+                              if (mounted) {
+                                setState(() {
+                                  _lastSyncStatus = ok
+                                      ? 'تم التفعيل عبر RPC في Supabase'
+                                      : 'تم التفعيل محليًا';
+                                });
+                              }
+                            }
                           },
                           child: Text(active ? 'مفعل' : 'تفعيل RPC'),
                         ),
@@ -1436,6 +1675,8 @@ class _HomeShellState extends State<HomeShell> {
                     const SizedBox(height: 6),
                     Text('Supabase URL: $_supabaseUrl'),
                     Text('Anon Key configured: $keyConfigured'),
+                    Text('آخر مزامنة: $_lastSyncStatus'),
+                    Text('بلاغات SOS وتذاكر: ${_sosLogs.length + tickets}'),
                     const Text('تسجيل الدخول: بدون بريد إلكتروني'),
                     const SizedBox(height: 8),
                     const Text(
@@ -1454,7 +1695,7 @@ class _HomeShellState extends State<HomeShell> {
         return Row(
           children: [
             SizedBox(
-              width: 230,
+              width: 240,
               child: Container(
                 color: MasarAlmahraApp.cardDark,
                 child: ListView.builder(
