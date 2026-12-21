@@ -37,7 +37,7 @@ class MasarAlmahraApp extends StatelessWidget {
           foregroundColor: Colors.white,
           elevation: 0,
         ),
-        cardTheme: CardThemeData(
+        cardTheme: CardTheme(
           color: cardDark,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
@@ -370,7 +370,11 @@ class DriverRecord {
   int daysLeft;
   String? expiresAt;
 
-  factory DriverRecord.fromJson(Map<String, dynamic> row) {
+  factory DriverRecord.fromJson(Map<String, dynamic> row, int fallbackIndex) {
+    final rawId = row['id']?.toString();
+    final safeId = (rawId != null && rawId.isNotEmpty)
+        ? rawId
+        : 'db-row-$fallbackIndex';
     final rawStatus = (row['status'] ?? 'pending_alt_review').toString();
     final mappedState = rawStatus == 'active' ? 'مفعل' : rawStatus;
     int days = 30;
@@ -382,7 +386,7 @@ class DriverRecord {
       }
     }
     return DriverRecord(
-      id: row['id']?.toString(),
+      id: safeId,
       ref: (row['ref_code'] ?? 'DRV-LIVE').toString(),
       driver: (row['full_name'] ?? 'سائق').toString(),
       code: 'MHR-TEST-2026',
@@ -425,7 +429,7 @@ class _HomeShellState extends State<HomeShell> {
   bool _isActivating = false;
   String _lastSyncStatus = 'بانتظار المزامنة';
   String? _lastActivationMessage;
-  String? _selectedDriverId;
+  String _selectedDriverId = 'local-1';
 
   final TextEditingController _codeCtrl =
       TextEditingController(text: 'MHR-TEST-2026');
@@ -445,7 +449,6 @@ class _HomeShellState extends State<HomeShell> {
   @override
   void initState() {
     super.initState();
-    _selectedDriverId = _drivers.first.id;
     _refreshDriversFromSupabase();
   }
 
@@ -460,12 +463,15 @@ class _HomeShellState extends State<HomeShell> {
     final rows = await _bridge.fetchRows('drivers');
     if (!mounted) return;
     if (rows.isNotEmpty) {
-      final loaded = rows.map(DriverRecord.fromJson).toList();
+      final loaded = List<DriverRecord>.generate(
+        rows.length,
+        (i) => DriverRecord.fromJson(rows[i], i),
+      );
       setState(() {
         _drivers
           ..clear()
           ..addAll(loaded);
-        _selectedDriverId = loaded.first.id;
+        _selectedDriverId = loaded.first.id ?? 'local-1';
         _driverOnline = loaded.first.state == 'مفعل';
         _lastSyncStatus = 'تمت قراءة ${loaded.length} سائق من Supabase';
         _isSyncingDrivers = false;
@@ -489,7 +495,8 @@ class _HomeShellState extends State<HomeShell> {
 
     setState(() => _isActivating = true);
     final driverIdArg =
-        (_selectedDriverId != null && !_selectedDriverId!.startsWith('local-'))
+        (!_selectedDriverId.startsWith('local-') &&
+                !_selectedDriverId.startsWith('db-row-'))
             ? _selectedDriverId
             : null;
     final res = await _bridge.activateDriverWithCode(
@@ -590,10 +597,10 @@ class _HomeShellState extends State<HomeShell> {
                     });
 
                     if (created != null) {
-                      final rec = DriverRecord.fromJson(created);
+                      final rec = DriverRecord.fromJson(created, 0);
                       setState(() {
                         _drivers.insert(0, rec);
-                        _selectedDriverId = rec.id;
+                        _selectedDriverId = rec.id ?? 'local-1';
                         _lastSyncStatus = 'تم إنشاء السائق في Supabase';
                       });
                       if (ctx.mounted) Navigator.pop(ctx);
@@ -688,6 +695,9 @@ class _HomeShellState extends State<HomeShell> {
       (d) => d.id == _selectedDriverId,
       orElse: () => _drivers.first,
     );
+    final dropdownValue = _drivers.any((d) => d.id == _selectedDriverId)
+        ? _selectedDriverId
+        : (_drivers.first.id ?? 'local-1');
 
     return ListView(
       padding: const EdgeInsets.all(14),
@@ -717,9 +727,7 @@ class _HomeShellState extends State<HomeShell> {
                 ),
                 const SizedBox(height: 10),
                 DropdownButtonFormField<String>(
-                  initialValue: _drivers.any((d) => d.id == _selectedDriverId)
-                      ? _selectedDriverId
-                      : _drivers.first.id,
+                  value: dropdownValue,
                   decoration: const InputDecoration(
                     labelText: 'اختر السائق من القائمة',
                     border: OutlineInputBorder(),
@@ -727,12 +735,14 @@ class _HomeShellState extends State<HomeShell> {
                   items: _drivers
                       .map(
                         (d) => DropdownMenuItem<String>(
-                          value: d.id,
+                          value: d.id ?? 'local-1',
                           child: Text('${d.driver} • ${d.state}'),
                         ),
                       )
                       .toList(),
-                  onChanged: (v) => setState(() => _selectedDriverId = v),
+                  onChanged: (v) {
+                    if (v != null) setState(() => _selectedDriverId = v);
+                  },
                 ),
                 const SizedBox(height: 10),
                 TextField(
@@ -790,7 +800,7 @@ class _HomeShellState extends State<HomeShell> {
             isThreeLine: true,
             trailing: FilledButton.tonal(
               onPressed: () => setState(() {
-                _selectedDriverId = d.id;
+                _selectedDriverId = d.id ?? 'local-1';
                 _selectedTab = 0;
               }),
               child: const Text('تحديد'),
