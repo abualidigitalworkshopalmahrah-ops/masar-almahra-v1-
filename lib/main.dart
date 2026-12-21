@@ -258,7 +258,10 @@ class SupabaseBridge {
       if (res.statusCode < 200 || res.statusCode >= 300) return const [];
       final decoded = jsonDecode(body);
       if (decoded is List) {
-        return decoded.cast>();
+        return decoded
+            .whereType()
+            .map((e) => Map<String, dynamic>.from(e))
+            .toList();
       }
       return const [];
     } catch (_) {
@@ -285,7 +288,10 @@ class SupabaseBridge {
       if (res.statusCode < 200 || res.statusCode >= 300) return null;
       final decoded = jsonDecode(text);
       if (decoded is List && decoded.isNotEmpty) {
-        return decoded.first as Map<String, dynamic>;
+        final first = decoded.first;
+        if (first is Map) {
+          return Map<String, dynamic>.from(first);
+        }
       }
       return null;
     } catch (_) {
@@ -343,14 +349,14 @@ class SupabaseBridge {
         );
       }
       final decoded = jsonDecode(text);
-      if (decoded is Map<String, dynamic>) {
+      if (decoded is Map) {
+        final map = Map<String, dynamic>.from(decoded);
         return RpcResult(
-          ok: decoded['ok'] == true,
-          message: (decoded['message'] ?? 'تمت المعالجة').toString(),
-          durationDays: decoded['duration_days'] is int
-              ? decoded['duration_days'] as int
-              : null,
-          expiresAt: decoded['expires_at']?.toString(),
+          ok: map['ok'] == true,
+          message: (map['message'] ?? 'تمت المعالجة').toString(),
+          durationDays:
+              map['duration_days'] is int ? map['duration_days'] as int : null,
+          expiresAt: map['expires_at']?.toString(),
         );
       }
       return RpcResult(ok: false, message: 'رد غير متوقع من الخادم.');
