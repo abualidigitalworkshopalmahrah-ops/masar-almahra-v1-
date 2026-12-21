@@ -11,8 +11,8 @@ void main() {
 class MasarAlmahraApp extends StatelessWidget {
   const MasarAlmahraApp({super.key});
 
-  static const Color bgDark = Color(0xFF091714);
-  static const Color cardDark = Color(0xFF102420);
+  static const Color bgDark = Color(0xFF071512);
+  static const Color cardDark = Color(0xFF0E231F);
   static const Color emerald = Color(0xFF0FA37F);
   static const Color gold = Color(0xFFE5C17A);
 
@@ -41,7 +41,7 @@ class MasarAlmahraApp extends StatelessWidget {
           color: cardDark,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
-            side: const BorderSide(color: Color(0xFF1E3E37)),
+            side: const BorderSide(color: Color(0xFF1D423A)),
           ),
         ),
       ),
@@ -86,106 +86,273 @@ class _SplashScreenState extends State<SplashScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: MasarAlmahraApp.bgDark,
-      body: SafeArea(
-        child: SizedBox(
-          width: double.infinity,
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 460),
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    const SizedBox(height: 16),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      children: [
-                        Container(
-                          width: 112,
-                          height: 112,
-                          decoration: BoxDecoration(
-                            color: MasarAlmahraApp.cardDark,
-                            borderRadius: BorderRadius.circular(28),
-                            border: Border.all(
-                              color: MasarAlmahraApp.gold,
-                              width: 1.5,
-                            ),
-                          ),
-                          child: const Icon(
-                            Icons.alt_route,
-                            size: 56,
-                            color: MasarAlmahraApp.emerald,
-                          ),
-                        ),
-                        const SizedBox(height: 20),
-                        const Text(
-                          'مسار المهرة',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: 30,
-                            fontWeight: FontWeight.bold,
-                            color: MasarAlmahraApp.gold,
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        const Text(
-                          'Masar Al Mahra',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(fontSize: 15, color: Colors.white70),
-                        ),
-                        const SizedBox(height: 14),
-                        const Text(
-                          'طريقك آمن وسومك أوضح',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(fontSize: 16, color: Colors.white),
-                        ),
-                      ],
-                    ),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      children: [
-                        const SizedBox(
-                          width: 32,
-                          height: 32,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 3,
-                            color: MasarAlmahraApp.gold,
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        const Text(
-                          'جاري التحميل بأمان...',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(color: Colors.white70, fontSize: 13),
-                        ),
-                        const SizedBox(height: 4),
-                        const Text(
-                          'مكتب رحاب طيبة بالتنسيق مع إدارة المرور',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(color: Colors.white54, fontSize: 11),
-                        ),
-                        TextButton(
-                          onPressed: () {
-                            Navigator.of(context).pushReplacement(
-                              MaterialPageRoute(builder: (_) => const HomeShell()),
-                            );
-                          },
-                          child: const Text('دخول مباشر'),
-                        ),
-                      ],
-                    ),
+      body: Stack(
+        children: [
+          Positioned.fill(
+            child: DecoratedBox(
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Color(0xFF061310),
+                    Color(0xFF0C2620),
+                    Color(0xFF071613),
                   ],
                 ),
               ),
             ),
           ),
-        ),
+          Positioned.fill(
+            child: CustomPaint(painter: _SplashRoadPainter()),
+          ),
+          SafeArea(
+            child: SizedBox(
+              width: double.infinity,
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 440),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 24,
+                      vertical: 28,
+                    ),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        Column(
+                          children: [
+                            const SizedBox(height: 18),
+                            Container(
+                              width: 118,
+                              height: 118,
+                              decoration: BoxDecoration(
+                                color: const Color(0xCC0D241F),
+                                borderRadius: BorderRadius.circular(28),
+                                border: Border.all(
+                                  color: MasarAlmahraApp.gold,
+                                  width: 1.6,
+                                ),
+                                boxShadow: const [
+                                  BoxShadow(
+                                    color: Color(0x550FA37F),
+                                    blurRadius: 24,
+                                    spreadRadius: 2,
+                                  ),
+                                ],
+                              ),
+                              child: CustomPaint(
+                                painter: _MasarMarkPainter(),
+                              ),
+                            ),
+                            const SizedBox(height: 28),
+                            const Text(
+                              'مسار المهرة',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontSize: 34,
+                                fontWeight: FontWeight.w800,
+                                color: Colors.white,
+                                shadows: [
+                                  Shadow(
+                                    color: Color(0x88000000),
+                                    blurRadius: 10,
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            const Text(
+                              'Masar Al Mahra',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontSize: 16,
+                                color: Color(0xFFD5E5DF),
+                              ),
+                            ),
+                            const SizedBox(height: 22),
+                            const Text(
+                              'طريقك آمن\nوسومك أوضح',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontSize: 22,
+                                height: 1.35,
+                                fontWeight: FontWeight.bold,
+                                color: MasarAlmahraApp.gold,
+                                shadows: [
+                                  Shadow(
+                                    color: Color(0x99E5C17A),
+                                    blurRadius: 16,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                        Column(
+                          children: [
+                            const SizedBox(
+                              width: 44,
+                              height: 44,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 3.5,
+                                color: MasarAlmahraApp.emerald,
+                                backgroundColor: Color(0x33E5C17A),
+                              ),
+                            ),
+                            const SizedBox(height: 14),
+                            const Text(
+                              'جاري التحميل بأمان...',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            const Text(
+                              'Securely Loading...',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                color: Colors.white54,
+                                fontSize: 11,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            const Text(
+                              'مكتب رحاب طيبة بالتنسيق مع إدارة المرور',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                color: Colors.white70,
+                                fontSize: 12,
+                              ),
+                            ),
+                            TextButton(
+                              onPressed: () {
+                                Navigator.of(context).pushReplacement(
+                                  MaterialPageRoute(
+                                    builder: (_) => const HomeShell(),
+                                  ),
+                                );
+                              },
+                              child: const Text('دخول مباشر'),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
+}
+
+class _MasarMarkPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final road = Paint()
+      ..color = MasarAlmahraApp.emerald
+      ..strokeWidth = 7
+      ..strokeCap = StrokeCap.round
+      ..style = PaintingStyle.stroke;
+
+    final center = Path()
+      ..moveTo(size.width * 0.5, size.height * 0.84)
+      ..lineTo(size.width * 0.5, size.height * 0.52);
+
+    final leftBranch = Path()
+      ..moveTo(size.width * 0.5, size.height * 0.56)
+      ..quadraticBezierTo(
+        size.width * 0.25,
+        size.height * 0.44,
+        size.width * 0.26,
+        size.height * 0.22,
+      );
+
+    final rightBranch = Path()
+      ..moveTo(size.width * 0.5, size.height * 0.56)
+      ..quadraticBezierTo(
+        size.width * 0.75,
+        size.height * 0.44,
+        size.width * 0.74,
+        size.height * 0.22,
+      );
+
+    canvas.drawPath(center, road);
+    canvas.drawPath(leftBranch, road);
+    canvas.drawPath(rightBranch, road);
+
+    final dash = Paint()
+      ..color = MasarAlmahraApp.gold
+      ..strokeWidth = 2.2
+      ..style = PaintingStyle.stroke;
+    canvas.drawLine(
+      Offset(size.width * 0.5, size.height * 0.79),
+      Offset(size.width * 0.5, size.height * 0.61),
+      dash,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+class _SplashRoadPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final glow = Paint()
+      ..shader = const LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [
+          Color(0x000FA37F),
+          Color(0x550FA37F),
+          Color(0x22E5C17A),
+          Color(0x00071613),
+        ],
+      ).createShader(Rect.fromLTWH(0, 0, size.width, size.height))
+      ..strokeWidth = 26
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round;
+
+    final road = Path()
+      ..moveTo(size.width * 0.52, 0)
+      ..cubicTo(
+        size.width * 0.72,
+        size.height * 0.22,
+        size.width * 0.25,
+        size.height * 0.44,
+        size.width * 0.5,
+        size.height * 0.72,
+      )
+      ..lineTo(size.width * 0.5, size.height);
+    canvas.drawPath(road, glow);
+
+    final carGhost = Paint()
+      ..color = const Color(0x16FFFFFF)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2;
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromCenter(
+          center: Offset(size.width * 0.5, size.height * 0.94),
+          width: size.width * 0.76,
+          height: 68,
+        ),
+        const Radius.circular(28),
+      ),
+      carGhost,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 class SupabaseBridge {
@@ -352,7 +519,6 @@ class _HomeShellState extends State<HomeShell> {
   int _adminSection = 0;
   String _lastSyncStatus = 'جاهز للمزامنة';
   String _driverActivationCode = '';
-  bool _driverAccountActivated = true;
 
   final List<SoumRequest> _soumRequests = [
     SoumRequest(
@@ -545,8 +711,9 @@ class _HomeShellState extends State<HomeShell> {
   void _openVerificationSheet() {
     final nameCtrl = TextEditingController(text: 'صلاح رشاد السعدي');
     final phoneCtrl = TextEditingController(text: '+967 71XXXXXXX');
+    final cityCtrl = TextEditingController(text: 'الغيضة - المهرة');
     final carCtrl = TextEditingController(text: 'تويوتا كورولا - 2018');
-    final plateCtrl = TextEditingController(text: '8502 / مؤقت المهرة');
+    final plateCtrl = TextEditingController(text: '8502 / مؤقت المهرة (أو سند جمركي)');
     String guaranteeType = 'ضمانة تجارية معتمدة / كفالة (بديل الرخصة)';
 
     showModalBottomSheet(
@@ -570,7 +737,7 @@ class _HomeShellState extends State<HomeShell> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text(
-                  'تسجيل سائق جديد — توثيق مشفر وآمن (KYC)',
+                  'تسجيل المرّن والضمانات المعتمدة',
                   style: TextStyle(
                     fontSize: 17,
                     fontWeight: FontWeight.bold,
@@ -579,7 +746,7 @@ class _HomeShellState extends State<HomeShell> {
                 ),
                 const SizedBox(height: 4),
                 const Text(
-                  'التسجيل المعتمد رسميًا لدى إدارة المرور — بدون بريد إلكتروني',
+                  'قبول الضمان والوثائق البديلة • بدون بريد إلكتروني',
                   style: TextStyle(fontSize: 12, color: Colors.white70),
                 ),
                 const SizedBox(height: 14),
@@ -594,7 +761,15 @@ class _HomeShellState extends State<HomeShell> {
                 TextField(
                   controller: phoneCtrl,
                   decoration: const InputDecoration(
-                    labelText: 'رقم الهاتف (التحقق برمز SMS)',
+                    labelText: 'رقم الهاتف (التحقق برمز SMS) • Verified',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: cityCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'المدينة والمديرية',
                     border: OutlineInputBorder(),
                   ),
                 ),
@@ -610,7 +785,7 @@ class _HomeShellState extends State<HomeShell> {
                 TextField(
                   controller: plateCtrl,
                   decoration: const InputDecoration(
-                    labelText: 'رقم لوحة المركبة / الترخيص المؤقت',
+                    labelText: 'رقم اللوحة / الترخيص المؤقت',
                     border: OutlineInputBorder(),
                   ),
                 ),
@@ -618,7 +793,7 @@ class _HomeShellState extends State<HomeShell> {
                 DropdownButtonFormField<String>(
                   value: guaranteeType,
                   decoration: const InputDecoration(
-                    labelText: 'رخصة القيادة / الضمانة البديلة',
+                    labelText: 'رخصة المركبة أو الوثيقة البديلة',
                     border: OutlineInputBorder(),
                   ),
                   items: const [
@@ -675,10 +850,10 @@ class _HomeShellState extends State<HomeShell> {
                         });
                       }
                       if (ctx.mounted) Navigator.pop(ctx);
-                      _showSnack('إرسال طلب التحقق الأمني ($refId)');
+                      _showSnack('إرسال طلب التحقق والضمانة ($refId)');
                     },
                     icon: const Icon(Icons.verified),
-                    label: const Text('إرسال طلب التحقق الأمني'),
+                    label: const Text('إرسال طلب التحقق والضمانة'),
                   ),
                 ),
               ],
@@ -1108,7 +1283,10 @@ class _HomeShellState extends State<HomeShell> {
               children: [
                 Row(
                   children: [
-                    const Icon(Icons.check_circle, color: MasarAlmahraApp.emerald),
+                    const Icon(
+                      Icons.check_circle,
+                      color: MasarAlmahraApp.emerald,
+                    ),
                     const SizedBox(width: 8),
                     const Expanded(
                       child: Text(
@@ -1132,7 +1310,7 @@ class _HomeShellState extends State<HomeShell> {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'السائق: ${acceptedTrip.driverName} • السعر: ${acceptedTrip.price} ر.ي • PIN: ${acceptedTrip.pin}',
+                  'الطريق: ${acceptedTrip.driverName} • المسافر: أحمد بن علي • ${acceptedTrip.price} ر.ي',
                   style: const TextStyle(fontSize: 12, color: Colors.white70),
                 ),
                 const SizedBox(height: 10),
@@ -1151,7 +1329,7 @@ class _HomeShellState extends State<HomeShell> {
                     const SizedBox(width: 8),
                     Expanded(
                       child: FilledButton(
-                        onPressed: () => _showSnack('تم بدء الرحلة بأمان'),
+                        onPressed: () => _showSnack('بدء الرحلة بأمان'),
                         child: const Text('بدء الرحلة'),
                       ),
                     ),
@@ -1291,7 +1469,6 @@ class _HomeShellState extends State<HomeShell> {
                           ? activeDriver.code
                           : _driverActivationCode;
                       setState(() {
-                        _driverAccountActivated = true;
                         _driverOnline = true;
                         _saveCheckpoint();
                       });
@@ -1306,11 +1483,7 @@ class _HomeShellState extends State<HomeShell> {
                               : 'تم تفعيل الحساب محليًا';
                         });
                       }
-                      _showSnack(
-                        _driverAccountActivated
-                            ? 'تم تفعيل الحساب والبدء ($code)'
-                            : 'بانتظار الكود',
-                      );
+                      _showSnack('تفعيل الحساب والبدء ($code)');
                     },
                     icon: const Icon(Icons.lock_open),
                     label: const Text('تفعيل الحساب والبدء'),
@@ -1360,9 +1533,9 @@ class _HomeShellState extends State<HomeShell> {
                               item.bids += 1;
                               _saveCheckpoint();
                             });
-                            _showSnack('تم تقديم عرض سوم بديل');
+                            _showSnack('تقديم عرض سوم بديل');
                           },
-                          child: const Text('عرض سوم بديل'),
+                          child: const Text('تقديم عرض سوم بديل'),
                         ),
                       ),
                       const SizedBox(width: 8),
