@@ -35,7 +35,7 @@ class MasarAlmahraApp extends StatelessWidget {
           foregroundColor: Colors.white,
           elevation: 0,
         ),
-        cardTheme: CardThemeData(
+        cardTheme: CardTheme(
           color: cardDark,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
