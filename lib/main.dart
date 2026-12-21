@@ -95,7 +95,7 @@ class _HomeShellState extends State<HomeShell> {
     },
   ];
 
-  final List<String> _cities = const [
+  final _cities = <String>[
     'المهرة',
     'المكلا',
     'عدن',
@@ -160,10 +160,10 @@ class _HomeShellState extends State<HomeShell> {
     },
   ];
 
-  final List> _ratingsAndTickets = [];
-  final List<String> _sosLogs = [];
+  final _ratingsAndTickets = >[];
+  final _sosLogs = <String>[];
 
-  final List<String> _dhikrList = const [
+  final _dhikrList = <String>[
     'سبحان الذي سخّر لنا هذا وما كنا له مقرنين',
     'بسم الله توكلت على الله ولا حول ولا قوة إلا بالله',
     'اللهم إنا نسألك في سفرنا هذا البر والتقوى',
