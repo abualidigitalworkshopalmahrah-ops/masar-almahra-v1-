@@ -230,7 +230,7 @@ class RpcResult {
 }
 
 class SupabaseBridge {
-  const SupabaseBridge({required this.url, required this.anonKey});
+  SupabaseBridge({required this.url, required this.anonKey});
 
   final String url;
   final String anonKey;
@@ -417,7 +417,7 @@ class _HomeShellState extends State<HomeShell> {
     defaultValue: '',
   );
 
-  late final SupabaseBridge _bridge = const SupabaseBridge(
+  late final SupabaseBridge _bridge = SupabaseBridge(
     url: _supabaseUrl,
     anonKey: _supabaseAnonKey,
   );
