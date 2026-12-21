@@ -37,7 +37,7 @@ class MasarAlmahraApp extends StatelessWidget {
           foregroundColor: Colors.white,
           elevation: 0,
         ),
-        cardTheme: CardTheme(
+        cardTheme: CardThemeData(
           color: cardDark,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
@@ -88,9 +88,9 @@ class _SplashScreenState extends State<SplashScreen> {
     return Scaffold(
       body: Stack(
         children: [
-          Positioned.fill(
+          const Positioned.fill(
             child: DecoratedBox(
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
@@ -301,25 +301,6 @@ class SupabaseBridge {
     }
   }
 
-  Future<bool> insertRow(String table, Map<String, dynamic> body) async {
-    if (!isConfigured) return false;
-    final client = HttpClient();
-    try {
-      final uri = Uri.parse('$url/rest/v1/$table');
-      final req = await client.postUrl(uri);
-      _headers.forEach(req.headers.set);
-      req.headers.set('Prefer', 'return=minimal');
-      req.add(utf8.encode(jsonEncode(body)));
-      final res = await req.close().timeout(const Duration(seconds: 8));
-      await res.drain<void>();
-      return res.statusCode >= 200 && res.statusCode < 300;
-    } catch (_) {
-      return false;
-    } finally {
-      client.close(force: true);
-    }
-  }
-
   Future<RpcResult> activateDriverWithCode({
     required String code,
     String? driverId,
@@ -451,6 +432,7 @@ class _HomeShellState extends State<HomeShell> {
 
   final List<DriverRecord> _drivers = [
     DriverRecord(
+      id: 'local-1',
       ref: 'DRV-1045',
       driver: 'صلاح رشاد السعدي',
       code: 'MHR-TEST-2026',
@@ -506,9 +488,13 @@ class _HomeShellState extends State<HomeShell> {
     }
 
     setState(() => _isActivating = true);
+    final driverIdArg =
+        (_selectedDriverId != null && !_selectedDriverId!.startsWith('local-'))
+            ? _selectedDriverId
+            : null;
     final res = await _bridge.activateDriverWithCode(
       code: code,
-      driverId: _selectedDriverId,
+      driverId: driverIdArg,
     );
     if (!mounted) return;
 
@@ -731,7 +717,7 @@ class _HomeShellState extends State<HomeShell> {
                 ),
                 const SizedBox(height: 10),
                 DropdownButtonFormField<String>(
-                  value: _drivers.any((d) => d.id == _selectedDriverId)
+                  initialValue: _drivers.any((d) => d.id == _selectedDriverId)
                       ? _selectedDriverId
                       : _drivers.first.id,
                   decoration: const InputDecoration(
