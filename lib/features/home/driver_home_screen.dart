@@ -12,7 +12,7 @@ class DriverHomeScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text(AppConfig.appName),
+        title: Text(AppConfig.appName),
         actions: [
           IconButton(
             onPressed: () => Supabase.instance.client.auth.signOut(),
